@@ -148,13 +148,34 @@ let PUBLIC_SURVEYS=[],CUR=null;         // 開放中調查
 const STAFF_CATS=['導師','行政','幼兒園','科任'];
 let IDENTITY='student',STAFF_CAT=null,PERSON=null,ANSWERS=Array(11).fill(null),DONE=false;
 let TEACHER_CLASSES=[],TEACHER_SURVEY=null;
-let SURVEYS=[],PEOPLE=[],RESPONSES=[],AGGREGATES=[],ALLOWED=[];
+let SURVEYS=[],PEOPLE=[],RESPONSES=[],AGGREGATES=[],ALLOWED=[],MANUAL_CLASSES=[];
 let SEL=null,CMP=null,IMPORT_ROWS=null,COVER_IMG=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=(a,b,d=1)=>b? (a/b*100).toFixed(d)+'%':'—';
 const semLabel=s=>s==='upper'?'上學期':'下學期';
 const surveyOrder=s=>s.school_year*2+(s.semester==='upper'?0:1);
+/* 幼兒園／低年級班級合併：匯入名單＋自行建立，同名去重、人數以名單為準。
+   自行建立只限幼兒園／低年級；3–6 年級一律用匯入名單。 */
+const SOURCE_LABEL={roster:'匯入名單',manual:'自行建立',both:'名單＋自行建立'};
+function mergeLowClasses(people,manualClasses){
+ const map=new Map();
+ (people||[]).filter(p=>p.active&&p.person_type==='student'&&
+  ['kindergarten','low'].includes(p.group_key)&&p.class_name)
+  .forEach(p=>{
+   const cur=map.get(p.class_name)||
+    {class_name:p.class_name,group_key:p.group_key,student_count:0,source:'roster'};
+   cur.student_count++;map.set(p.class_name,cur);
+  });
+ (manualClasses||[]).filter(m=>['kindergarten','low'].includes(m.group_key)&&m.class_name)
+  .forEach(m=>{
+   const cur=map.get(m.class_name);
+   if(cur)cur.source='both';           // 同名：人數維持名單為準
+   else map.set(m.class_name,{class_name:m.class_name,group_key:m.group_key,
+    student_count:+m.student_count||0,source:'manual'});
+  });
+ return[...map.values()].sort((a,b)=>a.class_name.localeCompare(b.class_name,'zh-Hant'));
+}
 function tab(name){
  document.querySelectorAll('nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
  ['fill','teacher','admin','report'].forEach(t=>$('t-'+t).style.display=t===name?'':'none');
@@ -379,18 +400,28 @@ async function renderTeacher(){
  box.innerHTML=`<div class="card"><h2 style="margin-top:0">🧑‍🏫 導師彙總輸入</h2>
  <p><b>${esc(CUR.title)}</b>・幼兒園與低年級整班統計後填入；同班可重新送出覆蓋修正。</p>
  <div class="slogan" style="font-size:20px">請以最真實感受回答，請勿隨便亂答（請導師協助孩子真實表達）</div>
- <label class="f">班級</label>
- <select id="tClass" style="font-size:18px;min-width:min(320px,100%)" onchange="teacherClassChange()">
-  <option value="">— 請選班級 —</option>
-  ${TEACHER_CLASSES.map(c=>`<option value="${esc(c.class_name)}" data-group="${c.group_key}" data-count="${c.student_count}">${esc(c.class_name)}（${GROUP_LABEL[c.group_key]}・名單 ${c.student_count} 人）</option>`).join('')}
-  <option value="__manual">✏️ 名單沒有我的班，手動輸入</option>
+ <label class="f">班級（幼兒園／低年級；名單沒有你的班可自行建立，不必等匯入名單）</label>
+ <select id="tClass" style="font-size:18px;min-width:min(340px,100%)" onchange="teacherClassChange()">
+  ${teacherClassOptionsHTML()}
  </select>
- <span id="tManual" style="display:none">
-  <input id="tClassManual" placeholder="班級名稱，如：一年甲班" style="font-size:17px">
-  <select id="tGroupManual" style="font-size:17px">
-   <option value="low">低年級（1–2年級）</option><option value="kindergarten">幼兒園</option>
-  </select></span>
+ <button class="btn amber" onclick="toggleAddClass()">＋ 自行建立班級</button>
  <button class="btn grey" onclick="loadTeacherAgg()">📥 載入已送出的彙總（修正用）</button>
+ <div id="addClassBox" style="display:none;border:1px dashed #f59e0b;border-radius:12px;padding:12px;margin:10px 0;background:#fffbeb">
+  <b>＋ 自行建立班級</b><span class="small">（只限幼兒園／低年級；3–6 年級使用匯入名單）</span>
+  <label class="f">班級名稱</label>
+  <input id="newClassName" placeholder="如：一年甲班、幼兒園大班" style="font-size:17px;width:min(320px,100%)">
+  <label class="f">類別</label>
+  <select id="newClassGroup" style="font-size:17px">
+   <option value="low">低年級（1–2年級）</option><option value="kindergarten">幼兒園</option>
+  </select>
+  <label class="f">應填人數（班上實際參與統計的孩子人數）</label>
+  <input id="newClassCount" type="number" min="1" max="200" style="width:130px;font-size:18px">
+  <div style="margin-top:10px">
+   <button class="btn alt" onclick="addTeacherClass()">✅ 建立並選取此班</button>
+   <button class="btn grey" onclick="toggleAddClass(false)">取消</button>
+  </div>
+  <div id="addClassMsg"></div>
+ </div>
  <label class="f">班級應填人數（實際參與統計的孩子人數）</label>
  <input id="tCount" type="number" min="1" style="width:130px;font-size:18px" oninput="checkAggSums()">
  <p class="small">逐題填五個選項的人數，每題加總要等於應填人數（有人缺席可小於，系統會提醒確認）。</p>
@@ -407,21 +438,53 @@ async function renderTeacher(){
  <div style="text-align:center;margin-top:14px">
  <button class="btn alt big" onclick="submitTeacher()">✅ 送出班級彙總</button></div></div>`;
 }
+function teacherClassOptionsHTML(){
+ return '<option value="">— 請選班級 —</option>'+
+  TEACHER_CLASSES.map(c=>`<option value="${esc(c.class_name)}" data-group="${c.group_key}" data-count="${c.student_count}" data-source="${c.source||'roster'}">${esc(c.class_name)}（${GROUP_LABEL[c.group_key]}・${SOURCE_LABEL[c.source]||'匯入名單'} ${c.student_count} 人）</option>`).join('');
+}
 function teacherClassSel(){
  const sel=$('tClass');if(!sel||!sel.value)return null;
- if(sel.value==='__manual'){
-  const name=$('tClassManual').value.trim();
-  return name?{class_name:name,group_key:$('tGroupManual').value}:null;
- }
  const opt=sel.selectedOptions[0];
- return{class_name:sel.value,group_key:opt.dataset.group,count:+opt.dataset.count};
+ return{class_name:sel.value,group_key:opt.dataset.group,
+  count:+opt.dataset.count,source:opt.dataset.source};
 }
 function teacherClassChange(){
- const sel=$('tClass');
- $('tManual').style.display=sel.value==='__manual'?'':'none';
  const c=teacherClassSel();
  if(c&&c.count)$('tCount').value=c.count;
  checkAggSums();
+}
+function toggleAddClass(show){
+ const box=$('addClassBox');if(!box)return;
+ box.style.display=(show===undefined?box.style.display==='none':show)?'':'none';
+ if(box.style.display!=='none')$('newClassName').focus();
+}
+async function addTeacherClass(){
+ const name=$('newClassName').value.trim();
+ const group=$('newClassGroup').value;
+ const count=parseInt($('newClassCount').value)||0;
+ if(!name){alert('請填班級名稱');return}
+ if(!['kindergarten','low'].includes(group)){
+  alert('自行建立只限幼兒園與低年級班級；3–6 年級請使用匯入名單');return}
+ if(count<=0||count>200){alert('應填人數請填 1–200 的整數');return}
+ const{data,error}=await sb.rpc('sat_teacher_add_class',
+  {p_class:name,p_group:group,p_student_count:count});
+ if(error){$('addClassMsg').innerHTML='<div class="errbox">建立失敗：'+
+  esc(error.message)+'（若顯示找不到函式，請管理員先執行資料庫更新）</div>';return}
+ const row=(data||[])[0]||{class_name:name,group_key:group,student_count:count,source:'manual'};
+ // 重新抓合併清單（名單＋手建），就地更新選單不清空已填彙總
+ const fresh=await sb.rpc('sat_teacher_classes');
+ if(!fresh.error&&fresh.data)TEACHER_CLASSES=fresh.data;
+ else{
+  const i=TEACHER_CLASSES.findIndex(c=>c.class_name===row.class_name);
+  if(i>=0)TEACHER_CLASSES[i]=row;else TEACHER_CLASSES.push(row);
+  TEACHER_CLASSES.sort((a,b)=>a.class_name.localeCompare(b.class_name,'zh-Hant'));
+ }
+ $('tClass').innerHTML=teacherClassOptionsHTML();
+ $('tClass').value=row.class_name;
+ teacherClassChange();
+ toggleAddClass(false);
+ $('tMsg').innerHTML='<div class="okbox">'+esc(row.message||
+  ('「'+row.class_name+'」建立成功，可直接填彙總。'))+'</div>';
 }
 function aggCounts(){
  return QUESTIONS.map((_,i)=>[0,1,2,3,4].map(j=>Math.max(0,parseInt($('agg-'+i+'-'+j).value)||0)));
@@ -471,14 +534,16 @@ async function submitTeacher(){
 }
 /* ================= 管理端 ================= */
 async function loadAdminData(){
- const[s,p,r,a,u]=await Promise.all([
+ const[s,p,r,a,u,m]=await Promise.all([
   sb.from('sat_surveys').select('*').order('school_year',{ascending:false}),
   sb.from('sat_people').select('*').order('class_name').order('seat_no'),
   sb.from('sat_responses').select('*'),
   sb.from('sat_class_aggregate').select('*'),
-  sb.from('sat_allowed_users').select('*').order('email')]);
+  sb.from('sat_allowed_users').select('*').order('email'),
+  sb.from('sat_manual_classes').select('*').order('class_name')]);
  SURVEYS=s.data||[];PEOPLE=p.data||[];RESPONSES=r.data||[];
  AGGREGATES=a.data||[];ALLOWED=u.data||[];
+ MANUAL_CLASSES=m.error?[]:(m.data||[]); // 資料庫尚未更新時不擋管理頁
  SURVEYS.sort((x,y)=>surveyOrder(y)-surveyOrder(x));
  if(!SEL||!SURVEYS.find(x=>x.id===SEL)){
   const open=SURVEYS.find(x=>x.status==='open'&&!x.is_history);
@@ -758,7 +823,11 @@ function computeStats(surveyId){
  const aggHeads=aggs.reduce((a,x)=>a+(x.student_count||0),0);
  const respondents=survey&&survey.is_history?Math.max(...totals,0):resps.length+aggHeads;
  const active=PEOPLE.filter(p=>p.active);
- const expected=survey&&survey.is_history?null:active.length;
+ // 應填人數＝匯入名單人數＋自行建立班級（名單已有同名班不重複計）
+ const manualOnlyHeads=mergeLowClasses(active,MANUAL_CLASSES)
+  .filter(c=>c.source==='manual')
+  .reduce((a,c)=>a+c.student_count,0);
+ const expected=survey&&survey.is_history?null:active.length+manualOnlyHeads;
  // 對象拆分（含教職員四類）
  const aud=[];
  const aggAud=(label,rows)=>{
@@ -814,7 +883,8 @@ function progressHTML(){
       computeStats(s.id).totals[10])+'。</p>';
  const voted=new Set(RESPONSES.filter(r=>r.survey_id===s.id).map(r=>r.person_id));
  const active=PEOPLE.filter(p=>p.active);
- if(!active.length)return'<div class="warnbox">名單尚未匯入，先匯入名單才能看進度。</div>';
+ if(!active.length&&!MANUAL_CLASSES.length)
+  return'<div class="warnbox">名單尚未匯入，也尚無自行建立班級。匯入名單後可看進度；幼兒園／低年級導師也可自行建立班級。</div>';
  let h='';
  const classRows={};
  active.filter(p=>p.person_type==='student'&&['midhigh','unknown'].includes(p.group_key))
@@ -846,26 +916,43 @@ function progressHTML(){
    }).join('')+'</table></div>';
  }
  const aggMap=new Map(AGGREGATES.filter(a=>a.survey_id===s.id).map(a=>[a.class_name,a]));
- const lowClasses={};
- active.filter(p=>p.person_type==='student'&&['kindergarten','low'].includes(p.group_key))
-  .forEach(p=>{(lowClasses[p.class_name]=lowClasses[p.class_name]||
-   {group:p.group_key,n:0}).n++});
- const aggOnly=[...aggMap.values()].filter(a=>!lowClasses[a.class_name]&&
+ // 名單班級＋自行建立班級合併（同名去重、人數以名單為準）
+ const lowList=mergeLowClasses(active,MANUAL_CLASSES);
+ const lowNames=new Set(lowList.map(c=>c.class_name));
+ const aggOnly=[...aggMap.values()].filter(a=>!lowNames.has(a.class_name)&&
   ['kindergarten','low'].includes(a.group_key));
- if(Object.keys(lowClasses).length||aggOnly.length){
+ if(lowList.length||aggOnly.length){
   h+='<h3>🧒 幼兒園／低年級（導師彙總）</h3><div class="scrollx"><table>'+
-   '<tr><th>班級</th><th>類別</th><th>名單人數</th><th>彙總狀態</th></tr>'+
-   Object.keys(lowClasses).sort().map(cls=>{
-    const a=aggMap.get(cls);
-    return `<tr><td>${esc(cls)}</td><td>${GROUP_LABEL[lowClasses[cls].group]}</td>
-     <td>${lowClasses[cls].n}</td>
-     <td>${a?'✅ 已交（'+esc(a.submitted_by||'')+'）':'⏳ 尚未交'}</td></tr>`;
+   '<tr><th>班級</th><th>類別</th><th>來源</th><th>應填人數</th><th>彙總狀態</th><th>操作</th></tr>'+
+   lowList.map(c=>{
+    const a=aggMap.get(c.class_name);
+    const del=c.source!=='roster'
+     ?`<button class="btn warn" style="padding:4px 10px" onclick="deleteManualClass(decodeURIComponent('${encodeURIComponent(c.class_name).replace(/'/g,'%27')}'))">🗑️ 刪除自行建立</button>`:'—';
+    return `<tr><td>${esc(c.class_name)}</td><td>${GROUP_LABEL[c.group_key]}</td>
+     <td>${SOURCE_LABEL[c.source]}</td><td>${c.student_count}</td>
+     <td>${a?'✅ 已交（'+esc(a.submitted_by||'')+'）':'⏳ 尚未交'}</td>
+     <td>${del}</td></tr>`;
    }).join('')+
    aggOnly.map(a=>`<tr><td>${esc(a.class_name)}</td><td>${GROUP_LABEL[a.group_key]}</td>
-    <td>—（名單外）</td><td>✅ 已交（${esc(a.submitted_by||'')}）</td></tr>`).join('')+
-   '</table></div>';
+    <td>名單外彙總</td><td>${a.student_count||'—'}</td>
+    <td>✅ 已交（${esc(a.submitted_by||'')}）</td><td>—</td></tr>`).join('')+
+   '</table></div>'+
+   '<p class="small">自行建立只限幼兒園／低年級；刪除自行建立班級不會刪除已送出的彙總資料。</p>';
  }
  return h||'<p>尚無進度資料。</p>';
+}
+async function deleteManualClass(className){
+ const submitted=AGGREGATES.filter(a=>a.class_name===className&&
+  ['kindergarten','low'].includes(a.group_key));
+ let msg='確定刪除自行建立班級「'+className+'」？';
+ if(submitted.length)
+  msg+='\n注意：此班已有 '+submitted.length+' 筆已送出的彙總，'+
+   '刪除自行建立班級不會刪除彙總資料，彙總仍會列在進度與統計中。';
+ else msg+='\n刪除後導師彙總選單將不再顯示此班（匯入名單若有同名班級則仍會顯示）。';
+ if(!confirm(msg))return;
+ const{error}=await sb.from('sat_manual_classes').delete().eq('class_name',className);
+ if(error){alert('刪除失敗：'+error.message);return}
+ await loadAdminData();renderAdmin();
 }
 function dishHTML(surveyId){
  const st=computeStats(surveyId);
