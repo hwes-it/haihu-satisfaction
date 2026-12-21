@@ -1,0 +1,1080 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海湖國小午餐滿意度調查｜啟瑞老師</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#e0f2fe,#f0fdfa);color:#0f2a3d}
+header{background:linear-gradient(120deg,#0369a1,#0d9488);color:#fff;padding:18px 20px;position:relative;overflow:hidden}
+header h1{margin:0;font-size:26px}header p{margin:4px 0 0;opacity:.92}
+header .wave{position:absolute;right:10px;bottom:-6px;font-size:44px;opacity:.85}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0;align-items:center}
+nav button{border:0;border-radius:999px;padding:9px 16px;background:#fff;cursor:pointer;font-size:15px;box-shadow:0 1px 4px #0002}
+nav button.on{background:#0369a1;color:#fff;font-weight:700}
+main{padding:16px;max-width:1180px;margin:auto}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 2px 10px #0369a122}
+.small{font-size:13px;color:#475569}.btn{border:0;border-radius:10px;padding:9px 14px;background:#0369a1;color:#fff;cursor:pointer;font-size:15px;margin:2px}
+.btn.alt{background:#0d9488}.btn.warn{background:#dc2626}.btn.grey{background:#64748b}.btn.amber{background:#f59e0b}
+.btn.big{font-size:18px;padding:13px 26px;border-radius:14px;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{padding:9px;border:1px solid #7dd3fc;border-radius:8px;font-size:16px;margin:2px;font-family:inherit}
+label.f{display:block;margin:10px 0 2px;font-weight:700}
+.tag{display:inline-block;background:#e0f2fe;border-radius:999px;padding:2px 9px;margin:2px;font-size:13px}
+.badge{display:inline-block;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700;color:#fff}
+.badge.open{background:#16a34a}.badge.closed{background:#64748b}.badge.draft{background:#f59e0b}.badge.hist{background:#7c3aed}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #bae6fd;padding:7px;text-align:center;vertical-align:middle}
+th{background:#e0f2fe}
+.slogan{background:linear-gradient(120deg,#fef3c7,#fde68a);border:3px solid #f59e0b;border-radius:16px;
+ padding:16px;text-align:center;font-size:clamp(20px,4.5vw,30px);font-weight:900;color:#92400e;margin:14px 0;line-height:1.4}
+.idtoggle{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.idtoggle button{flex:1;min-width:150px;border:3px solid #bae6fd;background:#f0f9ff;border-radius:16px;
+ padding:16px;font-size:19px;font-weight:800;cursor:pointer;color:#075985}
+.idtoggle button.on{border-color:#0369a1;background:#0369a1;color:#fff}
+.confirmbox{background:#f0fdf4;border:2px solid #22c55e;border-radius:16px;padding:16px;text-align:center;margin:14px 0}
+.confirmbox .nm{font-size:34px;font-weight:900;color:#166534}
+.qcard{background:#fff;border:2px solid #bae6fd;border-radius:16px;padding:16px;margin:14px 0}
+.qcard.missing{border-color:#dc2626;background:#fef2f2}
+.qcard h3{margin:0 0 12px;font-size:19px;line-height:1.5}
+.opts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.opts button{border:3px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:12px 2px;cursor:pointer;
+ font-size:15px;font-weight:700;color:#334155;line-height:1.35}
+.opts button .face{display:block;font-size:30px}
+.opts button.on{color:#fff}
+@media(max-width:560px){.opts{grid-template-columns:repeat(5,1fr);gap:5px}
+ .opts button{font-size:12.5px;padding:9px 0}.opts button .face{font-size:24px}}
+.progressbar{height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0}
+.progressbar i{display:block;height:100%;background:linear-gradient(90deg,#0d9488,#38bdf8);transition:width .3s}
+.sumbar{display:flex;gap:18px;flex-wrap:wrap;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:10px 14px;margin:10px 0}
+.sumbar b{font-size:19px;color:#0f766e}
+.warnbox{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:10px 14px;margin:10px 0}
+.errbox{background:#fef2f2;border:1px solid #fca5a5;border-radius:12px;padding:10px 14px;margin:10px 0}
+.okbox{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:10px 14px;margin:10px 0}
+.agginput{width:64px;text-align:center;font-size:16px;padding:7px 2px}
+.scrollx{overflow-x:auto}
+footer{text-align:center;color:#475569;padding:20px;font-size:13px}
+/* ===== 調查報告（螢幕＋列印共用） ===== */
+.report{font-family:"DFKai-SB","BiauKai","標楷體",serif;color:#123;background:#fff;
+ border-radius:16px;box-shadow:0 2px 14px #0369a133;padding:0 0 28px;overflow:hidden;max-width:860px;margin:auto}
+.rp-cover{min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;color:#fff;padding:48px 30px;position:relative;
+ background:linear-gradient(160deg,#075985 0%,#0369a1 35%,#0d9488 75%,#2dd4bf 130%)}
+.rp-cover.hasimg{background-size:cover;background-position:center}
+.rp-cover .shade{position:absolute;inset:0;background:linear-gradient(180deg,#082f4966,#082f49aa)}
+.rp-cover>*{position:relative;z-index:1}
+.rp-cover .school{font-size:26px;letter-spacing:6px;font-weight:700}
+.rp-cover h1{font-size:clamp(34px,7vw,54px);margin:18px 0 8px;line-height:1.3;text-shadow:0 2px 10px #0006}
+.rp-cover .term{font-size:clamp(20px,4vw,28px);background:#ffffff2e;border:2px solid #ffffff88;
+ border-radius:999px;padding:6px 26px;margin-top:10px}
+.rp-cover .deco{font-size:64px;margin-top:26px}
+.rp-sec{padding:24px 34px 4px}
+.rp-sec h2{font-size:24px;color:#075985;border-bottom:3px solid #0d9488;padding-bottom:6px;margin:18px 0 14px}
+.rp-sec p,.rp-sec li{font-size:17px;line-height:1.75}
+.kpis{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
+.kpi{flex:1;min-width:150px;border-radius:16px;padding:16px;text-align:center;color:#fff}
+.kpi .v{font-size:42px;font-weight:900;line-height:1.1}
+.kpi .k{font-size:15px;opacity:.95}
+.kpi.teal{background:linear-gradient(140deg,#0d9488,#14b8a6)}
+.kpi.blue{background:linear-gradient(140deg,#0369a1,#0284c7)}
+.kpi.amber{background:linear-gradient(140deg,#d97706,#f59e0b)}
+.cmpbar{display:grid;grid-template-columns:170px 1fr 118px;gap:8px;align-items:center;margin:7px 0;font-size:15px}
+.cmpbar .track{position:relative;height:22px;background:#e8f4f8;border-radius:6px}
+.cmpbar .cur{position:absolute;left:0;top:2px;height:8px;background:#0d9488;border-radius:4px}
+.cmpbar .prev{position:absolute;left:0;bottom:2px;height:8px;background:#94a3b8;border-radius:4px}
+.up{color:#15803d;font-weight:800}.down{color:#dc2626;font-weight:800}
+.piegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+.piecard{border:1.5px solid #bae6fd;border-radius:16px;padding:14px;background:#fcfeff;page-break-inside:avoid}
+.piecard h3{margin:0 0 4px;font-size:17.5px;color:#075985;line-height:1.45}
+.piecard .sat{font-size:15px;color:#0f766e;font-weight:800;margin-bottom:6px}
+.pieflex{display:flex;gap:8px;align-items:center}
+.legend{font-size:13.5px;line-height:1.9;white-space:nowrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+.minitab{font-size:13.5px;margin-top:8px}
+.minitab th,.minitab td{padding:3px 4px;border-color:#dbeafe}
+.dishbar{display:grid;grid-template-columns:150px 1fr 56px;gap:8px;align-items:center;margin:6px 0;font-size:16px}
+.dishbar .track{height:20px;background:#fef3c7;border-radius:6px}
+.dishbar .fill{height:100%;background:linear-gradient(90deg,#f59e0b,#f97316);border-radius:6px}
+#printArea{display:none}
+@media print{
+ body{background:#fff}header,nav,main,footer{display:none!important}
+ #printArea{display:block}
+ .report{box-shadow:none;border-radius:0;max-width:none;padding:0}
+ .rp-cover{min-height:252mm;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .rp-sec{padding:6mm 4mm 0}
+ .kpi,.cmpbar .cur,.cmpbar .prev,.dishbar .fill,.legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .piegrid{grid-template-columns:1fr 1fr;gap:5mm}
+ .piecard{page-break-inside:avoid}
+ @page{size:A4 portrait;margin:12mm}
+}
+</style></head><body>
+<header><h1>🍱 海湖國小午餐滿意度調查 🐬⛵</h1>
+<p id="who">3–6 年級與教職員逐人填答・幼兒園與低年級由導師彙總・每人限投一次</p>
+<div class="wave">🌊</div></header>
+<div id="app">
+<nav>
+<button data-tab="fill" class="on" onclick="tab('fill')">✏️ 填答</button>
+<button data-tab="teacher" onclick="tab('teacher')">🧑‍🏫 導師彙總（幼兒園／低年級）</button>
+<button data-tab="admin" id="adminTabBtn" style="display:none" onclick="tab('admin')">🛠️ 管理</button>
+<button data-tab="report" id="reportTabBtn" style="display:none" onclick="tab('report')">📊 調查報告</button>
+<button id="loginBtn" onclick="loginToggle()" style="margin-left:auto">🔐 學校帳號登入</button>
+<span class="small" id="loginMsg"></span>
+</nav><main>
+
+<section id="t-fill"><div id="fillBox"><div class="card">載入中…</div></div></section>
+<section id="t-teacher" style="display:none"><div id="teacherBox"></div></section>
+<section id="t-admin" style="display:none"><div id="adminBox"></div></section>
+<section id="t-report" style="display:none"><div id="reportBox"></div></section>
+
+</main></div>
+<div id="printArea"></div>
+<footer>海湖國小午餐滿意度調查・管理員啟瑞老師。名單與回覆只存學校雲端，不公開。</footer>
+<script>
+'use strict';
+const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+const QUESTIONS=[
+'主食(飯、麵)供應量是否足夠？','主菜供應量是否足夠？','副菜供應量是否足夠？',
+'青菜供應量是否足夠？','湯品供應量是否足夠？','午餐的烹調口味(鹹、淡)如何？',
+'食材的新鮮度？','水果的品質(如：是否有損傷、過熟或不熟)？',
+'餐盒、湯桶等餐具的清潔度？','菜色是否豐富多變',
+'到目前為止你對午餐整體的滿意度如何？'];
+const LEVELS=['非常滿意','滿意','普通','不滿意','非常不滿意'];
+const FACES=['😍','🙂','😐','🙁','😖'];
+const COLORS=['#0d9488','#38bdf8','#facc15','#fb923c','#ef4444'];
+const GROUP_LABEL={kindergarten:'幼兒園',low:'低年級（1–2年級）',midhigh:'3–6年級',
+ staff:'教職員',unknown:'學生（年級未判讀）',history:'歷史彙總'};
+let ME=null;                 // {email,is_allowed,is_admin,is_school}
+let PUBLIC_SURVEYS=[],CUR=null;         // 開放中調查
+const STAFF_CATS=['導師','行政','幼兒園','科任'];
+let IDENTITY='student',STAFF_CAT=null,PERSON=null,ANSWERS=Array(11).fill(null),DONE=false;
+let TEACHER_CLASSES=[],TEACHER_SURVEY=null;
+let SURVEYS=[],PEOPLE=[],RESPONSES=[],AGGREGATES=[],ALLOWED=[];
+let SEL=null,CMP=null,IMPORT_ROWS=null,COVER_IMG=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(a,b,d=1)=>b? (a/b*100).toFixed(d)+'%':'—';
+const semLabel=s=>s==='upper'?'上學期':'下學期';
+const surveyOrder=s=>s.school_year*2+(s.semester==='upper'?0:1);
+function tab(name){
+ document.querySelectorAll('nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+ ['fill','teacher','admin','report'].forEach(t=>$('t-'+t).style.display=t===name?'':'none');
+ if(name==='teacher')renderTeacher();
+ if(name==='admin')renderAdmin();
+ if(name==='report')renderReportTab();
+ window.scrollTo(0,0);
+}
+async function loginToggle(){
+ if(ME&&ME.email){await sb.auth.signOut();location.reload();return}
+ await sb.auth.signInWithOAuth({provider:'google',
+  options:{redirectTo:location.origin+location.pathname,
+   queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}});
+}
+async function init(){
+ const{data:{session}}=await sb.auth.getSession();
+ if(session){
+  const{data,error}=await sb.rpc('sat_me');
+  if(!error&&data&&data[0])ME=data[0];
+ }
+ if(ME&&ME.email){
+  $('loginBtn').textContent='登出（'+ME.email+'）';
+  $('loginMsg').textContent=ME.is_allowed?'管理員':(ME.is_school?'學校帳號':'非學校帳號');
+ }else $('loginMsg').textContent='';
+ const{data,error}=await sb.rpc('sat_public_surveys');
+ PUBLIC_SURVEYS=error?[]:(data||[]);
+ CUR=PUBLIC_SURVEYS[0]||null;
+ renderFill();
+ if(ME&&ME.is_allowed){
+  $('adminTabBtn').style.display='';$('reportTabBtn').style.display='';
+  await loadAdminData();
+ }
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+/* ================= 填答 ================= */
+function renderFill(){
+ const box=$('fillBox');
+ if(!CUR){
+  box.innerHTML=`<div class="card" style="text-align:center;padding:44px 20px">
+   <div style="font-size:64px">🍱🐬</div>
+   <h2>目前沒有開放中的午餐滿意度調查</h2>
+   <p class="small">調查開放時，請再掃 QR Code 或打開連結進來填答。謝謝你！</p></div>`;
+  return;
+ }
+ if(DONE){
+  box.innerHTML=`<div class="card" style="text-align:center;padding:44px 20px">
+   <div style="font-size:72px">🎉</div><h2>送出成功，謝謝你！</h2>
+   <p>你的意見會幫助午餐變得更好吃。每人限投一次，你已經完成囉。</p>
+   <button class="btn grey" onclick="resetFill()">換下一位填答</button></div>`;
+  return;
+ }
+ let h=`<div class="card"><h2 style="margin:0">${esc(CUR.title)}</h2>
+ <div class="slogan">⚠️ 請以最真實感受回答，請勿隨便亂答 ⚠️</div>
+ <div class="idtoggle">
+  <button class="${IDENTITY==='student'?'on':''}" onclick="setIdentity('student')">🎒 我是學生（3–6年級）</button>
+  <button class="${IDENTITY==='staff'?'on':''}" onclick="setIdentity('staff')">🧑‍🏫 我是教職員</button>
+ </div>`;
+ if(!PERSON){
+  if(IDENTITY==='student')h+=`<div id="pickBox">
+   <label class="f">1️⃣ 選你的班級</label>
+   <select id="clsSel" style="width:min(360px,100%);font-size:18px" onchange="loadSeats()">
+    <option value="">— 請選班級 —</option></select>
+   <label class="f">2️⃣ 選你的座號</label>
+   <select id="seatSel" style="width:min(360px,100%);font-size:18px" onchange="lookupStudent()" disabled>
+    <option value="">— 先選班級 —</option></select>
+   <div id="lookupBox"></div></div>`;
+  else h+=`<div id="pickBox">
+   <label class="f">1️⃣ 選你的類別</label>
+   <div class="idtoggle">${STAFF_CATS.map(c=>
+    `<button class="${STAFF_CAT===c?'on':''}" style="min-width:110px" onclick="setStaffCat('${c}')">${c}</button>`).join('')}
+   </div>
+   <label class="f">2️⃣ 從選單選你的名字</label>
+   <select id="staffSel" style="width:min(360px,100%);font-size:18px" onchange="pickStaff()" ${STAFF_CAT?'':'disabled'}>
+    <option value="">— ${STAFF_CAT?'載入中…':'先選類別'} —</option></select>
+   <div id="lookupBox"></div></div>`;
+ }else{
+  h+=`<div class="confirmbox"><div class="small">${esc(PERSON.label)}，這是你嗎？</div>
+   <div class="nm">${esc(PERSON.name)}</div>
+   <button class="btn grey" onclick="resetPerson()">不是我，重新選</button></div>
+   <div class="progressbar"><i id="ansBar" style="width:0%"></i></div>
+   <p class="small" id="ansHint">已答 0／11 題</p><div id="qBox"></div>
+   <div class="qcard"><h3>🍗 你最喜歡的菜色是什麼？</h3>
+    <input id="favDish" placeholder="如：雞腿、番茄炒蛋（可寫多道，用、分隔）" style="width:100%;font-size:17px">
+    <h3 style="margin-top:18px">💬 對午餐的建議（選填）</h3>
+    <textarea id="sugg" rows="3" placeholder="想跟廚房阿姨、廠商說的話…" style="width:100%;font-size:17px"></textarea></div>
+   <div style="text-align:center;margin:18px 0">
+    <button class="btn alt big" onclick="submitFill()">✅ 送出我的答案</button>
+    <p class="small">送出後不能修改，每人限投一次。</p></div>`;
+ }
+ box.innerHTML=h+'</div>';
+ if(!PERSON&&IDENTITY==='student')loadClasses();
+ if(!PERSON&&IDENTITY==='staff'&&STAFF_CAT)loadStaffMenu();
+ if(PERSON){renderQuestions();updateAnsHint()}
+}
+function setIdentity(v){IDENTITY=v;STAFF_CAT=null;PERSON=null;ANSWERS=Array(11).fill(null);renderFill()}
+function resetPerson(){PERSON=null;ANSWERS=Array(11).fill(null);renderFill()}
+function resetFill(){DONE=false;PERSON=null;ANSWERS=Array(11).fill(null);renderFill()}
+async function loadClasses(){
+ const{data,error}=await sb.rpc('sat_public_classes',{sid:CUR.id});
+ const sel=$('clsSel');if(!sel)return;
+ if(error){$('lookupBox').innerHTML='<div class="errbox">讀不到班級名單：'+esc(error.message)+'</div>';return}
+ if(!data.length){$('lookupBox').innerHTML='<div class="warnbox">名單尚未匯入，請找啟瑞老師。</div>';return}
+ sel.innerHTML='<option value="">— 請選班級 —</option>'+
+  data.map(c=>`<option value="${esc(c.class_name)}">${esc(c.class_name)}</option>`).join('');
+}
+async function loadSeats(){
+ const cls=$('clsSel').value,sel=$('seatSel');
+ $('lookupBox').innerHTML='';
+ if(!cls){sel.disabled=true;sel.innerHTML='<option value="">— 先選班級 —</option>';return}
+ const{data,error}=await sb.rpc('sat_class_seats',{sid:CUR.id,p_class:cls});
+ if(error){alert('讀座號失敗：'+error.message);return}
+ sel.disabled=false;
+ sel.innerHTML='<option value="">— 請選座號 —</option>'+
+  data.map(s=>`<option value="${s.seat_no}">${s.seat_no} 號</option>`).join('');
+}
+async function lookupStudent(){
+ const cls=$('clsSel').value,seat=+$('seatSel').value;
+ if(!cls||!seat)return;
+ const{data,error}=await sb.rpc('sat_lookup_student',{sid:CUR.id,p_class:cls,p_seat:seat});
+ const box=$('lookupBox');
+ if(error){box.innerHTML='<div class="errbox">'+esc(error.message)+'</div>';return}
+ if(!data.length){box.innerHTML='<div class="warnbox">這個座號沒有資料，請確認班級座號，或找老師。</div>';return}
+ const p=data[0];
+ if(p.already_voted){
+  box.innerHTML=`<div class="okbox" style="text-align:center;font-size:18px">
+   ✅ <b>${esc(cls)} ${seat} 號 ${esc(p.name)}</b> 已經投過了，每人限投一次，謝謝你！</div>`;
+  return;
+ }
+ box.innerHTML=`<div class="confirmbox"><div class="small">${esc(cls)} ${seat} 號</div>
+  <div class="nm">${esc(p.name)}</div><p>這是你嗎？</p>
+  <button class="btn alt big" onclick="confirmPerson('${p.person_id}','${esc(p.name)}','${esc(cls)} ${seat} 號')">✅ 是我，開始作答</button>
+  <button class="btn grey" onclick="document.getElementById('lookupBox').innerHTML=''">不是我</button></div>`;
+}
+function setStaffCat(c){STAFF_CAT=c;renderFill()}
+let STAFF_MENU=[];
+async function loadStaffMenu(){
+ const sel=$('staffSel');if(!sel)return;
+ const{data,error}=await sb.rpc('sat_staff_menu',{sid:CUR.id,p_category:STAFF_CAT});
+ if(error){$('lookupBox').innerHTML='<div class="errbox">'+esc(error.message)+'</div>';return}
+ STAFF_MENU=data||[];
+ if(!STAFF_MENU.length){
+  sel.innerHTML='<option value="">— 此類別尚無名單 —</option>';
+  $('lookupBox').innerHTML='<div class="warnbox">'+esc(STAFF_CAT)+'類別名單尚未匯入，請找啟瑞老師。</div>';
+  return;
+ }
+ sel.innerHTML='<option value="">— 請選你的名字 —</option>'+
+  STAFF_MENU.map(p=>`<option value="${p.person_id}">${esc(p.name)}${p.already_voted?'（已投過）':''}</option>`).join('');
+}
+function pickStaff(){
+ const id=$('staffSel').value,box=$('lookupBox');
+ const p=STAFF_MENU.find(x=>x.person_id===id);
+ if(!p){box.innerHTML='';return}
+ if(p.already_voted){
+  box.innerHTML='<div class="okbox" style="text-align:center;font-size:18px">✅ <b>'+
+   esc(STAFF_CAT)+' '+esc(p.name)+'</b> 已經投過了，每人限投一次，謝謝您！</div>';
+  return;
+ }
+ box.innerHTML=`<div class="confirmbox"><div class="small">教職員・${esc(STAFF_CAT)}</div>
+  <div class="nm">${esc(p.name)}</div><p>這是您嗎？</p>
+  <button class="btn alt big" onclick="confirmPerson('${p.person_id}','${esc(p.name)}','教職員・${esc(STAFF_CAT)}')">✅ 是我，開始作答</button>
+  <button class="btn grey" onclick="document.getElementById('lookupBox').innerHTML=''">不是我</button></div>`;
+}
+function confirmPerson(id,name,label){
+ PERSON={id,name,label};ANSWERS=Array(11).fill(null);renderFill();
+}
+function renderQuestions(){
+ $('qBox').innerHTML=QUESTIONS.map((q,i)=>`
+ <div class="qcard" id="q${i}"><h3>${i+1}. ${esc(q)}</h3>
+ <div class="opts">${LEVELS.map((lv,j)=>{
+   const v=5-j,on=ANSWERS[i]===v;
+   return `<button class="${on?'on':''}" style="${on?'background:'+COLORS[j]+';border-color:'+COLORS[j]:''}"
+     onclick="answer(${i},${v})"><span class="face">${FACES[j]}</span>${lv}</button>`}).join('')}
+ </div></div>`).join('');
+}
+function answer(i,v){
+ ANSWERS[i]=v;renderQuestions();updateAnsHint();
+ const next=ANSWERS.findIndex(a=>a===null);
+ if(next>=0){const el=$('q'+next);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
+}
+function updateAnsHint(){
+ const n=ANSWERS.filter(a=>a!==null).length;
+ const bar=$('ansBar'),hint=$('ansHint');
+ if(bar)bar.style.width=(n/11*100)+'%';
+ if(hint)hint.textContent='已答 '+n+'／11 題'+(n===11?'，全部答完，可以送出了！':'');
+}
+async function submitFill(){
+ const missing=ANSWERS.map((a,i)=>a===null?i+1:null).filter(Boolean);
+ document.querySelectorAll('.qcard').forEach((el,i)=>el.classList.toggle('missing',ANSWERS[i]===null));
+ if(missing.length){
+  alert('還有第 '+missing.join('、')+' 題沒回答，請答完再送出。');
+  $('q'+(missing[0]-1)).scrollIntoView({behavior:'smooth',block:'center'});return;
+ }
+ if(!confirm(PERSON.name+'，確定送出嗎？送出後不能修改。'))return;
+ const{error}=await sb.rpc('sat_submit_response',{sid:CUR.id,p_person:PERSON.id,
+  p_answers:ANSWERS,p_favorite:$('favDish').value,p_suggestion:$('sugg').value});
+ if(error){alert('送出失敗：'+error.message);return}
+ DONE=true;renderFill();window.scrollTo(0,0);
+}
+/* ================= 導師彙總 ================= */
+async function renderTeacher(){
+ const box=$('teacherBox');
+ if(!ME||!ME.email){
+  box.innerHTML=`<div class="card" style="text-align:center;padding:36px 20px">
+   <div style="font-size:56px">🧑‍🏫</div><h2>導師彙總輸入</h2>
+   <p>幼兒園與低年級（1–2 年級）導師請先用<b>學校 Google 帳號</b>登入，<br>
+   再把班上統計好的人數填進來，會自動與 3–6 年級及教職員資料合併。</p>
+   <button class="btn big" onclick="loginToggle()">🔐 學校帳號登入</button></div>`;
+  return;
+ }
+ if(!ME.is_school){
+  box.innerHTML='<div class="card"><div class="errbox">你登入的不是學校帳號（@'+
+   esc(APP_CONFIG.SCHOOL_DOMAIN)+'），導師彙總限學校帳號。請登出後換學校帳號。</div></div>';
+  return;
+ }
+ if(!CUR){
+  box.innerHTML='<div class="card"><h2>導師彙總輸入</h2><p>目前沒有開放中的調查。</p></div>';
+  return;
+ }
+ TEACHER_SURVEY=CUR;
+ const{data,error}=await sb.rpc('sat_teacher_classes');
+ TEACHER_CLASSES=error?[]:(data||[]);
+ box.innerHTML=`<div class="card"><h2 style="margin-top:0">🧑‍🏫 導師彙總輸入</h2>
+ <p><b>${esc(CUR.title)}</b>・幼兒園與低年級整班統計後填入；同班可重新送出覆蓋修正。</p>
+ <div class="slogan" style="font-size:20px">請以最真實感受回答，請勿隨便亂答（請導師協助孩子真實表達）</div>
+ <label class="f">班級</label>
+ <select id="tClass" style="font-size:18px;min-width:min(320px,100%)" onchange="teacherClassChange()">
+  <option value="">— 請選班級 —</option>
+  ${TEACHER_CLASSES.map(c=>`<option value="${esc(c.class_name)}" data-group="${c.group_key}" data-count="${c.student_count}">${esc(c.class_name)}（${GROUP_LABEL[c.group_key]}・名單 ${c.student_count} 人）</option>`).join('')}
+  <option value="__manual">✏️ 名單沒有我的班，手動輸入</option>
+ </select>
+ <span id="tManual" style="display:none">
+  <input id="tClassManual" placeholder="班級名稱，如：一年甲班" style="font-size:17px">
+  <select id="tGroupManual" style="font-size:17px">
+   <option value="low">低年級（1–2年級）</option><option value="kindergarten">幼兒園</option>
+  </select></span>
+ <button class="btn grey" onclick="loadTeacherAgg()">📥 載入已送出的彙總（修正用）</button>
+ <label class="f">班級應填人數（實際參與統計的孩子人數）</label>
+ <input id="tCount" type="number" min="1" style="width:130px;font-size:18px" oninput="checkAggSums()">
+ <p class="small">逐題填五個選項的人數，每題加總要等於應填人數（有人缺席可小於，系統會提醒確認）。</p>
+ <div class="scrollx"><table id="aggTable"><thead><tr><th style="text-align:left">題目</th>
+ ${LEVELS.map((l,j)=>`<th style="color:${COLORS[j]}">${FACES[j]}<br>${l}</th>`).join('')}<th>加總</th></tr></thead>
+ <tbody>${QUESTIONS.map((q,i)=>`<tr><td style="text-align:left;min-width:220px">${i+1}. ${esc(q)}</td>
+  ${[0,1,2,3,4].map(j=>`<td><input class="agginput" id="agg-${i}-${j}" type="number" min="0" value="0" oninput="checkAggSums()"></td>`).join('')}
+  <td id="aggSum-${i}"><b>0</b></td></tr>`).join('')}</tbody></table></div>
+ <label class="f">🍗 班上最喜歡的菜色（可多道，用、分隔）</label>
+ <input id="tFav" style="width:100%;font-size:17px" placeholder="如：雞腿、紅豆湯">
+ <label class="f">💬 建議彙總（選填）</label>
+ <textarea id="tSugg" rows="3" style="width:100%;font-size:17px" placeholder="孩子或導師的建議…"></textarea>
+ <div id="tMsg"></div>
+ <div style="text-align:center;margin-top:14px">
+ <button class="btn alt big" onclick="submitTeacher()">✅ 送出班級彙總</button></div></div>`;
+}
+function teacherClassSel(){
+ const sel=$('tClass');if(!sel||!sel.value)return null;
+ if(sel.value==='__manual'){
+  const name=$('tClassManual').value.trim();
+  return name?{class_name:name,group_key:$('tGroupManual').value}:null;
+ }
+ const opt=sel.selectedOptions[0];
+ return{class_name:sel.value,group_key:opt.dataset.group,count:+opt.dataset.count};
+}
+function teacherClassChange(){
+ const sel=$('tClass');
+ $('tManual').style.display=sel.value==='__manual'?'':'none';
+ const c=teacherClassSel();
+ if(c&&c.count)$('tCount').value=c.count;
+ checkAggSums();
+}
+function aggCounts(){
+ return QUESTIONS.map((_,i)=>[0,1,2,3,4].map(j=>Math.max(0,parseInt($('agg-'+i+'-'+j).value)||0)));
+}
+function checkAggSums(){
+ const total=parseInt($('tCount').value)||0;
+ aggCounts().forEach((row,i)=>{
+  const s=row.reduce((a,b)=>a+b,0),el=$('aggSum-'+i);
+  el.innerHTML='<b style="color:'+(s===total&&total>0?'#15803d':(s>total?'#dc2626':'#d97706'))+'">'+s+'</b>';
+ });
+}
+async function loadTeacherAgg(){
+ const c=teacherClassSel();
+ if(!c){alert('請先選班級');return}
+ const{data,error}=await sb.rpc('sat_teacher_get',{sid:TEACHER_SURVEY.id,p_class:c.class_name});
+ if(error){alert('載入失敗：'+error.message);return}
+ if(!data.length){$('tMsg').innerHTML='<div class="warnbox">'+esc(c.class_name)+' 尚未送出過彙總。</div>';return}
+ const a=data[0];
+ $('tCount').value=a.student_count;
+ a.counts.forEach((row,i)=>row.forEach((v,j)=>$('agg-'+i+'-'+j).value=v));
+ $('tFav').value=a.favorite_dish||'';$('tSugg').value=a.suggestion||'';
+ checkAggSums();
+ $('tMsg').innerHTML='<div class="okbox">已載入 '+esc(c.class_name)+' 先前送出的彙總（'+
+  esc(a.submitted_by||'')+'），修改後重新送出即可覆蓋。</div>';
+}
+async function submitTeacher(){
+ const c=teacherClassSel();
+ if(!c){alert('請選班級');return}
+ const total=parseInt($('tCount').value)||0;
+ if(total<=0){alert('請填班級應填人數');return}
+ const counts=aggCounts(),sums=counts.map(r=>r.reduce((a,b)=>a+b,0));
+ const over=sums.map((s,i)=>s>total?i+1:null).filter(Boolean);
+ const zero=sums.map((s,i)=>s===0?i+1:null).filter(Boolean);
+ const under=sums.map((s,i)=>s>0&&s<total?i+1:null).filter(Boolean);
+ if(over.length){alert('第 '+over.join('、')+' 題人數加總超過應填人數 '+total+'，請檢查。');return}
+ if(zero.length){alert('第 '+zero.join('、')+' 題還沒填人數。');return}
+ if(under.length&&!confirm('第 '+under.join('、')+' 題加總小於應填人數 '+total+
+   '（有人缺席／漏答？）。確定這樣送出嗎？'))return;
+ if(!confirm(c.class_name+' 彙總送出？同班之後可再送出覆蓋修正。'))return;
+ const{error}=await sb.rpc('sat_teacher_submit',{sid:TEACHER_SURVEY.id,
+  p_class:c.class_name,p_group:c.group_key,p_student_count:total,p_counts:counts,
+  p_favorite:$('tFav').value,p_suggestion:$('tSugg').value});
+ if(error){alert('送出失敗：'+error.message);return}
+ $('tMsg').innerHTML='<div class="okbox" style="font-size:18px;text-align:center">🎉 '+
+  esc(c.class_name)+' 彙總送出成功，謝謝導師！</div>';
+ window.scrollTo(0,document.body.scrollHeight);
+}
+/* ================= 管理端 ================= */
+async function loadAdminData(){
+ const[s,p,r,a,u]=await Promise.all([
+  sb.from('sat_surveys').select('*').order('school_year',{ascending:false}),
+  sb.from('sat_people').select('*').order('class_name').order('seat_no'),
+  sb.from('sat_responses').select('*'),
+  sb.from('sat_class_aggregate').select('*'),
+  sb.from('sat_allowed_users').select('*').order('email')]);
+ SURVEYS=s.data||[];PEOPLE=p.data||[];RESPONSES=r.data||[];
+ AGGREGATES=a.data||[];ALLOWED=u.data||[];
+ SURVEYS.sort((x,y)=>surveyOrder(y)-surveyOrder(x));
+ if(!SEL||!SURVEYS.find(x=>x.id===SEL)){
+  const open=SURVEYS.find(x=>x.status==='open'&&!x.is_history);
+  SEL=(open||SURVEYS[0]||{}).id||null;
+ }
+}
+const selSurvey=()=>SURVEYS.find(s=>s.id===SEL)||null;
+function surveyOptions(cur){
+ return SURVEYS.map(s=>`<option value="${s.id}" ${s.id===cur?'selected':''}>${
+  esc(s.title)}${s.is_history?'（歷史彙總）':''}［${{open:'開放中',closed:'已關閉',draft:'草稿'}[s.status]}］</option>`).join('');
+}
+function renderAdmin(){
+ const box=$('adminBox');if(!ME||!ME.is_allowed){box.innerHTML='';return}
+ const s=selSurvey();
+ const peopleByGroup={};
+ PEOPLE.filter(p=>p.active).forEach(p=>peopleByGroup[p.group_key]=(peopleByGroup[p.group_key]||0)+1);
+ box.innerHTML=`
+ <div class="card"><h2 style="margin-top:0">🛠️ 調查檔管理</h2>
+  <label class="f">目前檢視的調查檔</label>
+  <select style="font-size:17px;max-width:100%" onchange="SEL=this.value;CMP=null;renderAdmin()">${surveyOptions(SEL)}</select>
+  <button class="btn grey" onclick="loadAdminData().then(renderAdmin)">🔄 重新整理資料</button>
+  ${s?`<div class="sumbar"><span>狀態 <b>${{open:'開放中',closed:'已關閉',draft:'草稿'}[s.status]}</b></span>
+   <span>開放期間 <b>${s.open_at?new Date(s.open_at).toLocaleString('zh-TW'):'立即'} ～ ${s.close_at?new Date(s.close_at).toLocaleString('zh-TW'):'手動關閉'}</b></span>
+   ${s.is_history?'<span class="badge hist">歷史彙總（無逐筆）</span>':''}</div>
+  <div>
+   <button class="btn alt" onclick="setSurveyStatus('open')" ${s.is_history?'disabled':''}>▶️ 開放填答</button>
+   <button class="btn grey" onclick="setSurveyStatus('closed')">⏸️ 關閉調查</button>
+   <button class="btn warn" onclick="deleteSurvey()" ${s.is_history?'disabled title="歷史檔不可刪"':''}>🗑️ 刪除此調查檔</button>
+  </div>
+  <label class="f">開放期間（可空；到時間自動開／關，狀態也要是「開放中」）</label>
+  <input type="datetime-local" id="svOpen" value="${toLocalInput(s.open_at)}"> ～
+  <input type="datetime-local" id="svClose" value="${toLocalInput(s.close_at)}">
+  <button class="btn" onclick="saveSurveyPeriod()">儲存期間</button>
+  <label class="f">📷 報告封面圖片（上傳後報告封面使用；沒上傳用內建海湖海洋風封面）</label>
+  <input type="file" accept="image/*" onchange="pickCover(this)">
+  ${s.cover_image?'<img src="'+s.cover_image+'" style="max-width:280px;border-radius:12px;display:block;margin:8px 0"><button class="btn grey" onclick="removeCover()">移除封面圖（改用內建封面）</button>':'<span class="small">目前使用內建封面</span>'}
+  `:''}
+  <hr style="border:0;border-top:1px solid #bae6fd;margin:18px 0">
+  <h3>＋ 開新調查檔</h3>
+  <label class="f">學年度／學期</label>
+  <input id="newYear" type="number" value="${new Date().getFullYear()-1911}" style="width:110px"> 學年度
+  <select id="newSem"><option value="upper">上學期</option><option value="lower">下學期</option></select>
+  <button class="btn alt" onclick="createSurvey()">建立（先為草稿）</button>
+  <p class="small">建立後匯入名單、確認無誤，再按「開放填答」。</p>
+ </div>
+ <div class="card"><h2 style="margin-top:0">👥 名單匯入（學生＋教職員）</h2>
+  <p class="small">名單只存雲端，不進公開程式。目前名單：
+   ${Object.keys(peopleByGroup).length?Object.entries(peopleByGroup).map(([g,n])=>GROUP_LABEL[g]+' '+n+' 人').join('・'):'尚無名單'}</p>
+  <button class="btn grey" onclick="downloadTemplate()">⬇️ 下載匯入範本 Excel</button>
+  <label class="f">上傳名單 Excel／CSV（欄位：班級、座號、姓名、身分、年級、教職員類別（導師／行政／幼兒園／科任）；教職員可無班級座號）</label>
+  <input type="file" id="impFile" accept=".xlsx,.xls,.csv" onchange="parseImport(this)">
+  <div id="impBox"></div>
+ </div>
+ <div class="card"><h2 style="margin-top:0">📈 參與進度</h2><div id="progressBox">${progressHTML()}</div></div>
+ <div class="card"><h2 style="margin-top:0">🍗 最喜歡菜色排行</h2><div>${dishHTML(SEL)}</div></div>
+ <div class="card"><h2 style="margin-top:0">💬 建議清單（不顯示姓名）</h2><div>${suggestionHTML(SEL)}</div></div>
+ <div class="card"><h2 style="margin-top:0">🔑 管理允許名單</h2>
+  <p class="small">${ALLOWED.map(u=>esc(u.email)+'（'+u.role+'）').join('、')||'—'}</p>
+  <input id="allowEmail" placeholder="學校信箱，如 xxx@${esc(APP_CONFIG.SCHOOL_DOMAIN)}" style="width:min(360px,100%)">
+  <button class="btn" onclick="addAllowed()">加入管理員</button>
+  <p class="small">導師彙總不用加入名單，學校帳號登入即可；這裡只加能看統計與名單的人。</p>
+ </div>`;
+}
+function toLocalInput(iso){
+ if(!iso)return '';const d=new Date(iso);
+ const p=n=>String(n).padStart(2,'0');
+ return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+}
+async function createSurvey(){
+ const y=parseInt($('newYear').value),sem=$('newSem').value;
+ if(!y){alert('請填學年度');return}
+ const title=y+'學年度'+semLabel(sem)+'午餐滿意度調查';
+ const{data,error}=await sb.from('sat_surveys')
+  .insert({school_year:y,semester:sem,title,status:'draft'}).select().single();
+ if(error){alert('建立失敗：'+error.message+'（同一學期只能有一檔）');return}
+ SEL=data.id;await loadAdminData();renderAdmin();
+ alert('已建立「'+title+'」（草稿）。匯入名單後再開放填答。');
+}
+async function setSurveyStatus(st){
+ const{error}=await sb.from('sat_surveys')
+  .update({status:st,updated_at:new Date().toISOString()}).eq('id',SEL);
+ if(error){alert('失敗：'+error.message);return}
+ await loadAdminData();renderAdmin();
+ const{data}=await sb.rpc('sat_public_surveys');
+ PUBLIC_SURVEYS=data||[];CUR=PUBLIC_SURVEYS[0]||null;DONE=false;PERSON=null;renderFill();
+}
+async function saveSurveyPeriod(){
+ const o=$('svOpen').value,c=$('svClose').value;
+ const{error}=await sb.from('sat_surveys').update({
+  open_at:o?new Date(o).toISOString():null,
+  close_at:c?new Date(c).toISOString():null,
+  updated_at:new Date().toISOString()}).eq('id',SEL);
+ if(error){alert('失敗：'+error.message);return}
+ await loadAdminData();renderAdmin();alert('開放期間已儲存。');
+}
+async function deleteSurvey(){
+ const s=selSurvey();
+ if(!confirm('確定刪除「'+s.title+'」？該檔所有回覆與彙總會一起刪除，無法復原！'))return;
+ const{error}=await sb.from('sat_surveys').delete().eq('id',SEL);
+ if(error){alert('失敗：'+error.message);return}
+ SEL=null;await loadAdminData();renderAdmin();
+}
+function compressImage(file,maxSide,cb){
+ const img=new Image(),url=URL.createObjectURL(file);
+ img.onload=()=>{
+  const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');
+  cv.width=Math.round(img.width*scale);cv.height=Math.round(img.height*scale);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  URL.revokeObjectURL(url);cb(cv.toDataURL('image/jpeg',0.82));
+ };
+ img.onerror=()=>alert('圖片讀取失敗');
+ img.src=url;
+}
+function pickCover(input){
+ const f=input.files[0];if(!f)return;
+ compressImage(f,1400,async dataUrl=>{
+  const{error}=await sb.from('sat_surveys')
+   .update({cover_image:dataUrl,updated_at:new Date().toISOString()}).eq('id',SEL);
+  if(error){alert('封面上傳失敗：'+error.message);return}
+  await loadAdminData();renderAdmin();alert('封面圖已儲存，報告封面會使用這張。');
+ });
+}
+async function removeCover(){
+ const{error}=await sb.from('sat_surveys')
+  .update({cover_image:null,updated_at:new Date().toISOString()}).eq('id',SEL);
+ if(error){alert('失敗：'+error.message);return}
+ await loadAdminData();renderAdmin();
+}
+async function addAllowed(){
+ const email=$('allowEmail').value.trim().toLowerCase();
+ if(!email.endsWith('@'+APP_CONFIG.SCHOOL_DOMAIN)){alert('請填學校信箱');return}
+ const{error}=await sb.from('sat_allowed_users').insert({email,role:'admin'});
+ if(error){alert('失敗：'+error.message);return}
+ await loadAdminData();renderAdmin();
+}
+/* ---- 名單匯入 ---- */
+function downloadTemplate(){
+ const rows=[['班級','座號','姓名','身分','年級','教職員類別'],
+  ['三年甲班',1,'（範例學生）','學生',3,''],
+  ['一年甲班',1,'（範例學生）','學生',1,''],
+  ['幼兒園大班',1,'（範例學生）','學生',0,''],
+  ['','', '（範例教職員）','教職員','','導師'],
+  ['','', '（範例教職員）','教職員','','行政']];
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!cols']=[{wch:16},{wch:8},{wch:16},{wch:10},{wch:8},{wch:12}];
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,'名單');
+ XLSX.writeFile(wb,'午餐滿意度名單匯入範本.xlsx');
+}
+const CN_NUM={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6};
+function parseGrade(cls,gradeRaw){
+ const g=parseInt(gradeRaw);
+ if(!isNaN(g))return g;
+ if(/幼/.test(cls))return 0;
+ let m=cls.match(/([一二三四五六])\s*年/);if(m)return CN_NUM[m[1]];
+ m=cls.match(/([1-6])\s*年/);if(m)return +m[1];
+ m=cls.match(/^([1-6])\d{2}/);if(m)return +m[1];
+ return null;
+}
+function classifyPerson(cls,seat,name,typeRaw,gradeRaw,catRaw){
+ const t=String(typeRaw||''),catText=String(catRaw||'')+' '+t;
+ const staffCat=STAFF_CATS.find(c=>catText.includes(c))||null;
+ const isStaff=/教職員|教師|職員|老師/.test(t)||!!staffCat||(!cls&&!seat);
+ if(isStaff)return{person_type:'staff',group_key:'staff',class_name:null,seat_no:null,
+  grade:null,name,staff_category:staffCat};
+ const grade=parseGrade(cls,gradeRaw);
+ let group='unknown';
+ if(grade===0||/幼/.test(cls))group='kindergarten';
+ else if(grade!==null&&grade<=2)group='low';
+ else if(grade!==null&&grade>=3)group='midhigh';
+ return{person_type:'student',group_key:group,class_name:cls,
+  seat_no:seat?parseInt(seat):null,grade,name,staff_category:null};
+}
+function parseImport(input){
+ const f=input.files[0];if(!f)return;
+ const reader=new FileReader();
+ reader.onload=e=>{
+  try{
+   const wb=XLSX.read(e.target.result,{type:'array'});
+   const ws=wb.Sheets[wb.SheetNames[0]];
+   const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+   let hi=aoa.findIndex(r=>r.some(c=>/姓名|name/i.test(String(c))));
+   if(hi<0){alert('找不到「姓名」欄位，請用範本格式。');return}
+   const head=aoa[hi].map(c=>String(c).trim());
+   const col=re=>head.findIndex(h=>re.test(h));
+   const ci={cls:col(/班級|class/i),seat:col(/座號|seat/i),name:col(/姓名|name/i),
+             type:col(/身分|身份|type/i),grade:col(/年級|grade/i),cat:col(/教職員類別|職務|職稱|類別|category/i)};
+   const rows=[],errors=[],seen=new Set();
+   aoa.slice(hi+1).forEach((r,idx)=>{
+    const get=k=>ci[k]>=0?String(r[ci[k]]??'').trim():'';
+    const name=get('name');if(!name)return;
+    const p=classifyPerson(get('cls'),get('seat'),name,get('type'),get('grade'),get('cat'));
+    const key=p.person_type==='staff'?'staff|'+name:'stu|'+p.class_name+'|'+p.seat_no;
+    if(seen.has(key)){errors.push('第'+(hi+idx+2)+'列重複：'+name);return}
+    seen.add(key);
+    if(p.person_type==='student'&&(!p.class_name||!p.seat_no))
+     errors.push('第'+(hi+idx+2)+'列學生缺班級或座號：'+name);
+    else if(p.person_type==='staff'&&!p.staff_category)
+     errors.push('第'+(hi+idx+2)+'列教職員缺類別（導師／行政／幼兒園／科任）：'+name);
+    else rows.push(p);
+   });
+   IMPORT_ROWS=rows;
+   const byGroup={};rows.forEach(p=>byGroup[p.group_key]=(byGroup[p.group_key]||0)+1);
+   $('impBox').innerHTML=`
+    <div class="okbox">解析完成：共 <b>${rows.length}</b> 人（${
+     Object.entries(byGroup).map(([g,n])=>GROUP_LABEL[g]+' '+n).join('・')||'無'}）
+     ${errors.length?'<br><span style="color:#dc2626">⚠️ '+errors.slice(0,8).map(esc).join('；')+
+      (errors.length>8?'…等 '+errors.length+' 筆':'')+'（這些不會匯入）</span>':''}
+     ${byGroup.unknown?'<br><span style="color:#d97706">⚠️ 有 '+byGroup.unknown+
+      ' 位學生判讀不出年級（班級名稱看不出幾年級），會當 3–6 年級逐人填答；若是低年級請在名單補「年級」欄再匯入。</span>':''}
+    </div>
+    <div class="scrollx" style="max-height:260px;overflow-y:auto"><table>
+     <tr><th>班級</th><th>座號</th><th>姓名</th><th>身分／類別</th><th>年級</th></tr>
+     ${rows.slice(0,30).map(p=>`<tr><td>${esc(p.class_name||'—')}</td><td>${p.seat_no??'—'}</td>
+      <td>${esc(p.name)}</td><td>${GROUP_LABEL[p.group_key]}${p.staff_category?'・'+p.staff_category:''}</td><td>${p.grade??'—'}</td></tr>`).join('')}
+    </table></div>
+    ${rows.length>30?'<p class="small">（只預覽前 30 筆）</p>':''}
+    <label style="display:block;margin:10px 0"><input type="checkbox" id="impSync">
+     同步名單：刪除雲端不在這份名單裡的人（轉出／離職；已投過票的人刪不掉會保留並提醒）</label>
+    <button class="btn alt big" onclick="doImport()">✅ 確認匯入 ${rows.length} 人</button>`;
+  }catch(err){alert('檔案解析失敗：'+err.message)}
+ };
+ reader.readAsArrayBuffer(f);
+}
+async function doImport(){
+ if(!IMPORT_ROWS||!IMPORT_ROWS.length){alert('沒有可匯入的資料');return}
+ const keyOf=p=>p.person_type==='staff'?'staff|'+p.name:'stu|'+p.class_name+'|'+p.seat_no;
+ const existing=new Map(PEOPLE.map(p=>[keyOf(p),p]));
+ const toInsert=[],toUpdate=[];
+ IMPORT_ROWS.forEach(p=>{
+  const old=existing.get(keyOf(p));
+  if(!old)toInsert.push({...p,active:true});
+  else if(old.name!==p.name||old.group_key!==p.group_key||old.grade!==p.grade||old.staff_category!==p.staff_category||!old.active)
+   toUpdate.push({id:old.id,...p,active:true,updated_at:new Date().toISOString()});
+ });
+ let msg='';
+ for(let i=0;i<toInsert.length;i+=200){
+  const{error}=await sb.from('sat_people').insert(toInsert.slice(i,i+200));
+  if(error){alert('匯入失敗：'+error.message);return}
+ }
+ for(const u of toUpdate){
+  const{id,...rest}=u;
+  const{error}=await sb.from('sat_people').update(rest).eq('id',id);
+  if(error){alert('更新失敗：'+error.message);return}
+ }
+ msg='新增 '+toInsert.length+' 人、更新 '+toUpdate.length+' 人。';
+ if($('impSync')&&$('impSync').checked){
+  const keep=new Set(IMPORT_ROWS.map(keyOf));
+  const stale=PEOPLE.filter(p=>!keep.has(keyOf(p)));
+  let removed=0,kept=0;
+  for(const p of stale){
+   const{error}=await sb.from('sat_people').delete().eq('id',p.id);
+   if(error)kept++;else removed++;
+  }
+  msg+=' 同步刪除 '+removed+' 人'+(kept?'，'+kept+' 人因已投過票保留':'')+'。';
+ }
+ IMPORT_ROWS=null;
+ await loadAdminData();renderAdmin();alert('名單匯入完成：'+msg);
+}
+/* ================= 統計 ================= */
+function splitDishes(text){
+ return String(text||'').split(/[、，,;；\n\/]+/).map(x=>x.trim()).filter(Boolean);
+}
+function computeStats(surveyId){
+ const survey=SURVEYS.find(s=>s.id===surveyId)||null;
+ const counts=QUESTIONS.map(()=>[0,0,0,0,0]);
+ const personMap=new Map(PEOPLE.map(p=>[p.id,p]));
+ const resps=RESPONSES.filter(r=>r.survey_id===surveyId);
+ const aggs=AGGREGATES.filter(a=>a.survey_id===surveyId);
+ resps.forEach(r=>r.answers.forEach((v,i)=>{if(v>=1&&v<=5)counts[i][5-v]++}));
+ aggs.forEach(a=>(a.counts||[]).forEach((row,i)=>
+  (row||[]).forEach((v,j)=>{if(counts[i])counts[i][j]+=Number(v)||0})));
+ const totals=counts.map(r=>r.reduce((a,b)=>a+b,0));
+ const satRate=counts.map((r,i)=>totals[i]?(r[0]+r[1])/totals[i]:0);
+ const disRate=counts.map((r,i)=>totals[i]?(r[3]+r[4])/totals[i]:0);
+ const aggHeads=aggs.reduce((a,x)=>a+(x.student_count||0),0);
+ const respondents=survey&&survey.is_history?Math.max(...totals,0):resps.length+aggHeads;
+ const active=PEOPLE.filter(p=>p.active);
+ const expected=survey&&survey.is_history?null:active.length;
+ // 對象拆分（含教職員四類）
+ const aud=[];
+ const aggAud=(label,rows)=>{
+  if(!rows.length)return;
+  const q11=[0,0,0,0,0];let n=0;
+  rows.forEach(a=>{n+=a.student_count||0;(a.counts[10]||[]).forEach((v,j)=>q11[j]+=Number(v)||0)});
+  aud.push({label,n,q11});
+ };
+ const respAud=(label,rows)=>{
+  if(!rows.length)return;
+  const q11=[0,0,0,0,0];
+  rows.forEach(r=>{const v=r.answers[10];if(v>=1&&v<=5)q11[5-v]++});
+  aud.push({label,n:rows.length,q11});
+ };
+ aggAud('幼兒園',aggs.filter(a=>a.group_key==='kindergarten'));
+ aggAud('低年級（1–2年級）',aggs.filter(a=>a.group_key==='low'));
+ respAud('3–6年級',resps.filter(r=>{const p=personMap.get(r.person_id);
+  return p&&p.person_type==='student'}));
+ const staffResps=resps.filter(r=>{const p=personMap.get(r.person_id);
+  return p&&p.person_type==='staff'});
+ respAud('教職員（合計）',staffResps);
+ STAFF_CATS.forEach(c=>respAud('教職員・'+c,staffResps.filter(r=>{
+  const p=personMap.get(r.person_id);return p&&p.staff_category===c})));
+ if(survey&&survey.is_history)aggAud('全校（歷史彙總）',aggs.filter(a=>a.group_key==='history'));
+ // 菜色排行
+ const dishMap=new Map();
+ const addDish=(text,weight=1)=>splitDishes(text).forEach(d=>
+  dishMap.set(d,(dishMap.get(d)||0)+weight));
+ resps.forEach(r=>addDish(r.favorite_dish));
+ aggs.forEach(a=>addDish(a.favorite_dish));
+ const dishes=[...dishMap.entries()].map(([name,n])=>({name,n}))
+  .sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'zh-Hant'));
+ // 建議（不顯示姓名，只標來源類別／班級）
+ const suggestions=[];
+ resps.forEach(r=>{
+  if(!r.suggestion)return;
+  const p=personMap.get(r.person_id);
+  const src=!p?'填答者':p.person_type==='staff'
+   ?'教職員'+(p.staff_category?'・'+p.staff_category:'')
+   :(p.class_name||'學生');
+  suggestions.push({src,text:r.suggestion});
+ });
+ aggs.forEach(a=>{if(a.suggestion)
+  suggestions.push({src:a.class_name+'（導師彙總）',text:a.suggestion})});
+ return{survey,counts,totals,satRate,disRate,respondents,expected,
+  recovery:expected?respondents/expected:null,audience:aud,dishes,suggestions,
+  respCount:resps.length,aggCount:aggs.length};
+}
+function progressHTML(){
+ const s=selSurvey();if(!s)return'<p>尚無調查檔。</p>';
+ if(s.is_history)return'<p>歷史彙總檔，無逐筆進度。整體滿意合計 '+
+  pct(computeStats(s.id).counts[10][0]+computeStats(s.id).counts[10][1],
+      computeStats(s.id).totals[10])+'。</p>';
+ const voted=new Set(RESPONSES.filter(r=>r.survey_id===s.id).map(r=>r.person_id));
+ const active=PEOPLE.filter(p=>p.active);
+ if(!active.length)return'<div class="warnbox">名單尚未匯入，先匯入名單才能看進度。</div>';
+ let h='';
+ const classRows={};
+ active.filter(p=>p.person_type==='student'&&['midhigh','unknown'].includes(p.group_key))
+  .forEach(p=>{(classRows[p.class_name]=classRows[p.class_name]||[]).push(p)});
+ const classes=Object.keys(classRows).sort();
+ if(classes.length){
+  h+='<h3>🎒 3–6 年級（逐人填答）</h3><div class="scrollx"><table>'+
+   '<tr><th>班級</th><th>已投／應投</th><th>完成率</th><th>未投座號</th></tr>'+
+   classes.map(cls=>{
+    const ps=classRows[cls],done=ps.filter(p=>voted.has(p.id));
+    const missing=ps.filter(p=>!voted.has(p.id)).map(p=>p.seat_no).sort((a,b)=>a-b);
+    return `<tr><td>${esc(cls)}</td><td>${done.length}／${ps.length}</td>
+     <td>${pct(done.length,ps.length,0)}</td>
+     <td style="text-align:left">${missing.length?missing.join('、'):'✅ 全班完成'}</td></tr>`;
+   }).join('')+'</table></div>';
+ }
+ const staff=active.filter(p=>p.person_type==='staff');
+ if(staff.length){
+  h+='<h3>🧑‍🏫 教職員（逐人填答）</h3><div class="scrollx"><table>'+
+   '<tr><th>類別</th><th>已投／應投</th><th>完成率</th><th>未投名單</th></tr>'+
+   STAFF_CATS.map(c=>{
+    const ps=staff.filter(p=>p.staff_category===c);
+    if(!ps.length)return'';
+    const done=ps.filter(p=>voted.has(p.id));
+    const missing=ps.filter(p=>!voted.has(p.id)).map(p=>p.name);
+    return `<tr><td>${c}</td><td>${done.length}／${ps.length}</td>
+     <td>${pct(done.length,ps.length,0)}</td>
+     <td style="text-align:left">${missing.length?missing.map(esc).join('、'):'✅ 全部完成'}</td></tr>`;
+   }).join('')+'</table></div>';
+ }
+ const aggMap=new Map(AGGREGATES.filter(a=>a.survey_id===s.id).map(a=>[a.class_name,a]));
+ const lowClasses={};
+ active.filter(p=>p.person_type==='student'&&['kindergarten','low'].includes(p.group_key))
+  .forEach(p=>{(lowClasses[p.class_name]=lowClasses[p.class_name]||
+   {group:p.group_key,n:0}).n++});
+ const aggOnly=[...aggMap.values()].filter(a=>!lowClasses[a.class_name]&&
+  ['kindergarten','low'].includes(a.group_key));
+ if(Object.keys(lowClasses).length||aggOnly.length){
+  h+='<h3>🧒 幼兒園／低年級（導師彙總）</h3><div class="scrollx"><table>'+
+   '<tr><th>班級</th><th>類別</th><th>名單人數</th><th>彙總狀態</th></tr>'+
+   Object.keys(lowClasses).sort().map(cls=>{
+    const a=aggMap.get(cls);
+    return `<tr><td>${esc(cls)}</td><td>${GROUP_LABEL[lowClasses[cls].group]}</td>
+     <td>${lowClasses[cls].n}</td>
+     <td>${a?'✅ 已交（'+esc(a.submitted_by||'')+'）':'⏳ 尚未交'}</td></tr>`;
+   }).join('')+
+   aggOnly.map(a=>`<tr><td>${esc(a.class_name)}</td><td>${GROUP_LABEL[a.group_key]}</td>
+    <td>—（名單外）</td><td>✅ 已交（${esc(a.submitted_by||'')}）</td></tr>`).join('')+
+   '</table></div>';
+ }
+ return h||'<p>尚無進度資料。</p>';
+}
+function dishHTML(surveyId){
+ const st=computeStats(surveyId);
+ if(!st.dishes.length)return'<p class="small">尚無菜色資料（歷史檔菜色無票數時每道計 1）。</p>';
+ const max=st.dishes[0].n;
+ return st.dishes.slice(0,30).map(d=>`<div class="dishbar">
+  <span>${esc(d.name)}</span>
+  <span class="track"><span class="fill" style="display:block;width:${Math.max(4,d.n/max*100)}%"></span></span>
+  <b>${d.n} 票</b></div>`).join('')+
+  (st.dishes.length>30?'<p class="small">…共 '+st.dishes.length+' 道，只列前 30。</p>':'');
+}
+function suggestionHTML(surveyId){
+ const st=computeStats(surveyId);
+ if(!st.suggestions.length)return'<p class="small">尚無建議。</p>';
+ return '<p class="small">共 '+st.suggestions.length+' 則</p><ol>'+
+  st.suggestions.map(x=>`<li style="margin:6px 0"><span class="tag">${esc(x.src)}</span> ${esc(x.text)}</li>`).join('')+'</ol>';
+}
+/* ================= 調查報告 ================= */
+function pieSVG(row){
+ const total=row.reduce((a,b)=>a+b,0);
+ const cx=85,cy=85,r=72;
+ if(!total)return '<svg viewBox="0 0 170 170" width="170" height="170">'+
+  '<circle cx="85" cy="85" r="72" fill="#e2e8f0"/><text x="85" y="90" text-anchor="middle" font-size="15" fill="#64748b">尚無資料</text></svg>';
+ const nz=row.map((v,j)=>({v,j})).filter(x=>x.v>0);
+ if(nz.length===1){
+  return `<svg viewBox="0 0 170 170" width="170" height="170">
+   <circle cx="${cx}" cy="${cy}" r="${r}" fill="${COLORS[nz[0].j]}"/>
+   <text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="19" font-weight="bold" fill="#fff">100%</text></svg>`;
+ }
+ let ang=-Math.PI/2,paths='',labels='';
+ nz.forEach(({v,j})=>{
+  const frac=v/total,a2=ang+frac*Math.PI*2;
+  const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang);
+  const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+  const large=frac>0.5?1:0;
+  paths+=`<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${COLORS[j]}" stroke="#fff" stroke-width="1.5"/>`;
+  if(frac>=0.035){
+   const mid=(ang+a2)/2,lx=cx+r*0.62*Math.cos(mid),ly=cy+r*0.62*Math.sin(mid);
+   labels+=`<text x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">${(frac*100).toFixed(0)}%</text>`;
+  }
+  ang=a2;
+ });
+ return `<svg viewBox="0 0 170 170" width="170" height="170">${paths}${labels}</svg>`;
+}
+function analysisLines(st,prev){
+ const lines=[];
+ const overall=st.satRate[10];
+ lines.push(`整體滿意度（非常滿意＋滿意）為 <b>${(overall*100).toFixed(1)}%</b>，`+
+  `不滿意合計 ${(st.disRate[10]*100).toFixed(1)}%，顯示午餐品質獲得多數師生肯定。`);
+ const ranked=QUESTIONS.map((q,i)=>({q,i,sat:st.satRate[i],dis:st.disRate[i]}))
+  .filter(x=>x.i<10).sort((a,b)=>b.sat-a.sat);
+ if(ranked.length){
+  lines.push(`表現最佳的是「${esc(ranked[0].q)}」滿意合計 ${(ranked[0].sat*100).toFixed(1)}%`+
+   (ranked[1]?`，其次「${esc(ranked[1].q)}」${(ranked[1].sat*100).toFixed(1)}%`:'')+'，應持續維持。');
+  const weak=ranked[ranked.length-1];
+  lines.push(`相對較弱的是「${esc(weak.q)}」滿意合計 ${(weak.sat*100).toFixed(1)}%，`+
+   `是下一階段優先改善項目。`);
+ }
+ const disRanked=[...ranked].sort((a,b)=>b.dis-a.dis).filter(x=>x.dis>0);
+ if(disRanked.length)
+  lines.push(`不滿意比例最高的是「${esc(disRanked[0].q)}」${(disRanked[0].dis*100).toFixed(1)}%，`+
+   '將請廠商針對此項提出改善作法。');
+ if(prev&&prev.totals[10]){
+  const diff=(overall-prev.satRate[10])*100;
+  lines.push(`與${esc(prev.survey.title.replace('午餐滿意度調查',''))}相比，整體滿意合計`+
+   (diff>=0?'增加':'減少')+` <b>${Math.abs(diff).toFixed(1)} 個百分點</b>`+
+   `（${(prev.satRate[10]*100).toFixed(1)}% → ${(overall*100).toFixed(1)}%）。`);
+  const changes=QUESTIONS.map((q,i)=>({q,i,d:(st.satRate[i]-prev.satRate[i])*100}))
+   .filter(x=>x.i<10).sort((a,b)=>b.d-a.d);
+  if(changes.length)
+   lines.push(`進步最多的是「${esc(changes[0].q)}」+${changes[0].d.toFixed(1)} 個百分點；`+
+    `退步最多的是「${esc(changes[changes.length-1].q)}」${changes[changes.length-1].d.toFixed(1)} 個百分點，`+
+    '後者將列入與廠商討論的重點。');
+ }
+ if(st.dishes.length)
+  lines.push('最受歡迎的菜色為「'+st.dishes.slice(0,5).map(d=>esc(d.name)).join('、')+
+   '」，未來菜單可適度增加出現頻率。');
+ lines.push('本調查結果將提供團膳廠商了解並進行細項優化，讓未來午餐可以更好；'+
+  '個別不滿意的師生意見，午餐秘書將持續關心與追蹤。');
+ return lines;
+}
+function defaultCompare(surveyId){
+ const s=SURVEYS.find(x=>x.id===surveyId);if(!s)return null;
+ const prev=SURVEYS.filter(x=>surveyOrder(x)<surveyOrder(s))
+  .sort((a,b)=>surveyOrder(b)-surveyOrder(a))[0];
+ return prev?prev.id:null;
+}
+function buildReport(surveyId,compareId){
+ const st=computeStats(surveyId),s=st.survey;
+ if(!s)return '<div class="card">尚無調查檔。</div>';
+ const prev=compareId?computeStats(compareId):null;
+ const overall=st.satRate[10];
+ const diff=prev&&prev.totals[10]?(overall-prev.satRate[10])*100:null;
+ const coverStyle=s.cover_image
+  ?` class="rp-cover hasimg" style="background-image:url('${s.cover_image}')" `:' class="rp-cover" ';
+ let h=`<div class="report">
+ <div${coverStyle}>${s.cover_image?'<div class="shade"></div>':''}
+  <div class="school">桃園市蘆竹區海湖國民小學</div>
+  <h1>午餐滿意度<br>調查報告</h1>
+  <div class="term">${s.school_year} 學年度${semLabel(s.semester)}</div>
+  <div class="deco">🐬 ⛵ 🍱</div>
+  <p style="font-size:17px;margin-top:22px">用心傾聽每一位師生的聲音，讓午餐一天比一天更好</p>
+ </div>
+ <div class="rp-sec"><h2>一、調查概況</h2>
+  <p>本調查於 ${s.school_year} 學年度${semLabel(s.semester)}辦理，對象包含幼兒園、低年級（1–2 年級）、
+  3–6 年級學生與教職員（導師、行政、幼兒園、科任）。3–6 年級與教職員逐人線上填答（每人限投一次），
+  幼兒園與低年級由導師協助統計整班數據後彙總輸入，兩者合併統計。題目共 11 題，
+  採五級量表（非常滿意、滿意、普通、不滿意、非常不滿意）。</p>
+  <div class="kpis">
+   <div class="kpi teal"><div class="v">${(overall*100).toFixed(1)}%</div><div class="k">整體滿意合計<br>（非常滿意＋滿意）</div></div>
+   <div class="kpi blue"><div class="v">${st.respondents.toLocaleString()}</div><div class="k">回收份數${st.recovery!==null?'<br>回收率 '+(st.recovery*100).toFixed(1)+'%':''}</div></div>
+   ${diff!==null?`<div class="kpi amber"><div class="v">${diff>=0?'▲':'▼'} ${Math.abs(diff).toFixed(1)}</div><div class="k">較上期增減<br>（百分點）</div></div>`:''}
+  </div>
+  ${st.audience.length?`<div class="scrollx"><table>
+   <tr><th style="text-align:left">填答對象</th><th>人數</th><th>整體滿意合計</th><th>不滿意合計</th></tr>
+   ${st.audience.map(a=>{
+     const t=a.q11.reduce((x,y)=>x+y,0);
+     const small=t>0&&t<10;
+     return `<tr><td style="text-align:left">${esc(a.label)}${small?' <span class="small">（人數少，僅供參考）</span>':''}</td>
+      <td>${a.n}</td><td>${t?pct(a.q11[0]+a.q11[1],t):'—'}</td><td>${t?pct(a.q11[3]+a.q11[4],t):'—'}</td></tr>`;
+   }).join('')}</table></div>`:''}
+ </div>`;
+ if(prev){
+  h+=`<div class="rp-sec"><h2>二、與上期比對（${esc(prev.survey.title)}）</h2>
+  <p class="small" style="font-family:inherit">深綠＝本期滿意合計，灰色＝上期滿意合計</p>
+  ${QUESTIONS.map((q,i)=>{
+    const d=(st.satRate[i]-prev.satRate[i])*100;
+    return `<div class="cmpbar"><span>${i+1}. ${esc(q.length>14?q.slice(0,14)+'…':q)}</span>
+     <span class="track"><span class="cur" style="width:${(st.satRate[i]*100).toFixed(1)}%"></span>
+     <span class="prev" style="width:${(prev.satRate[i]*100).toFixed(1)}%"></span></span>
+     <span>${(st.satRate[i]*100).toFixed(1)}% <span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span></span></div>`;
+  }).join('')}</div>`;
+ }
+ h+=`<div class="rp-sec"><h2>${prev?'三':'二'}、各題結果（圓餅圖）</h2>
+ <div class="piegrid">${QUESTIONS.map((q,i)=>`
+  <div class="piecard"><h3>${i+1}. ${esc(q)}</h3>
+   <div class="sat">滿意合計 ${(st.satRate[i]*100).toFixed(1)}%・共 ${st.totals[i]} 人</div>
+   <div class="pieflex">${pieSVG(st.counts[i])}
+    <div class="legend">${LEVELS.map((lv,j)=>
+     `<div><i style="background:${COLORS[j]}"></i>${lv} ${pct(st.counts[i][j],st.totals[i])}</div>`).join('')}
+    </div></div>
+   <table class="minitab"><tr><th></th>${LEVELS.map(l=>`<th>${l}</th>`).join('')}</tr>
+   <tr><td>人數</td>${st.counts[i].map(v=>`<td>${v}</td>`).join('')}</tr>
+   <tr><td>百分比</td>${st.counts[i].map(v=>`<td>${pct(v,st.totals[i])}</td>`).join('')}</tr></table>
+  </div>`).join('')}</div></div>
+ <div class="rp-sec"><h2>${prev?'四':'三'}、結果分析與改善方向</h2>
+  <ol>${analysisLines(st,prev).map(l=>`<li>${l}</li>`).join('')}</ol></div>
+ <div class="rp-sec"><h2>${prev?'五':'四'}、最喜歡的菜色</h2>
+  ${st.dishes.length?dishHTML(surveyId)+
+   '<p>以上菜色將在未來菜單中適度增加出現頻率。</p>':'<p>尚無資料。</p>'}</div>
+ <div class="rp-sec"><h2>${prev?'六':'五'}、師生建議彙整</h2>
+  ${st.suggestions.length?'<ol>'+st.suggestions.map(x=>
+   `<li><span class="tag">${esc(x.src)}</span> ${esc(x.text)}</li>`).join('')+'</ol>'
+   :'<p>尚無建議。</p>'}
+  <p style="text-align:right;margin-top:26px">午餐秘書　敬上</p>
+ </div></div>`;
+ return h;
+}
+function renderReportTab(){
+ const box=$('reportBox');if(!ME||!ME.is_allowed){box.innerHTML='';return}
+ if(!CMP||CMP===SEL||!SURVEYS.find(s=>s.id===CMP))CMP=defaultCompare(SEL);
+ box.innerHTML=`<div class="card"><h2 style="margin-top:0">📊 調查報告</h2>
+  <label class="f">報告調查檔</label>
+  <select style="font-size:17px;max-width:100%" onchange="SEL=this.value;CMP=null;renderReportTab()">${surveyOptions(SEL)}</select>
+  <label class="f">比對上期（可不比對）</label>
+  <select style="font-size:17px;max-width:100%" onchange="CMP=this.value||null;renderReportTab()">
+   <option value="">不比對</option>
+   ${SURVEYS.filter(s=>s.id!==SEL).map(s=>
+    `<option value="${s.id}" ${s.id===CMP?'selected':''}>${esc(s.title)}${s.is_history?'（歷史彙總）':''}</option>`).join('')}
+  </select>
+  <div style="margin-top:12px">
+   <button class="btn alt big" onclick="printReport()">🖨️ 列印／存 PDF（A4）</button>
+   <button class="btn big" onclick="exportExcel()">⬇️ 匯出 Excel（人數＋百分比）</button>
+   <button class="btn grey" onclick="loadAdminData().then(renderReportTab)">🔄 重新整理資料</button>
+  </div>
+  <p class="small">列印時請確認印表機選 A4；報告不含頁首頁尾小字與網址。</p></div>
+  <div id="reportPreview">${buildReport(SEL,CMP)}</div>`;
+}
+function printReport(){
+ $('printArea').innerHTML=buildReport(SEL,CMP);
+ window.print();
+}
+function exportExcel(){
+ const st=computeStats(SEL),s=st.survey;if(!s)return;
+ const prev=CMP?computeStats(CMP):null;
+ const head=['題號','題目',...LEVELS,'總數','滿意合計%','不滿意合計%'];
+ const countRows=[head,...QUESTIONS.map((q,i)=>[i+1,q,...st.counts[i],st.totals[i],
+  +(st.satRate[i]*100).toFixed(1),+(st.disRate[i]*100).toFixed(1)])];
+ const pctRows=[['題號','題目',...LEVELS.map(l=>l+'%')],
+  ...QUESTIONS.map((q,i)=>[i+1,q,...st.counts[i].map(v=>
+   st.totals[i]?+(v/st.totals[i]*100).toFixed(1):0)])];
+ const wb=XLSX.utils.book_new();
+ const addSheet=(rows,name,widths)=>{
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=widths.map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,name);
+ };
+ addSheet(countRows,'人數',[6,44,12,12,12,12,12,10,12,12]);
+ addSheet(pctRows,'百分比',[6,44,12,12,12,12,12]);
+ if(prev)addSheet([['題號','題目','本期滿意合計%','上期滿意合計%','增減(百分點)'],
+  ...QUESTIONS.map((q,i)=>[i+1,q,+(st.satRate[i]*100).toFixed(1),
+   +(prev.satRate[i]*100).toFixed(1),
+   +((st.satRate[i]-prev.satRate[i])*100).toFixed(1)])],
+  '與上期比對',[6,44,16,16,16]);
+ addSheet([['排名','菜色','票數'],
+  ...st.dishes.map((d,i)=>[i+1,d.name,d.n])],'最喜歡菜色',[6,30,10]);
+ addSheet([['來源','建議'],
+  ...st.suggestions.map(x=>[x.src,x.text])],'建議清單',[22,80]);
+ XLSX.writeFile(wb,s.title+'統計.xlsx');
+}
+init();
+</script></body></html>
