@@ -95,6 +95,25 @@ footer{text-align:center;color:#475569;padding:20px;font-size:13px}
 .dishbar{display:grid;grid-template-columns:150px 1fr 56px;gap:8px;align-items:center;margin:6px 0;font-size:16px}
 .dishbar .track{height:20px;background:#fef3c7;border-radius:6px}
 .dishbar .fill{height:100%;background:linear-gradient(90deg,#f59e0b,#f97316);border-radius:6px}
+.conclbox{background:linear-gradient(135deg,#ecfeff,#f0fdfa);border:2px solid #0d9488;border-radius:16px;padding:16px 20px;margin:6px 0;page-break-inside:avoid}
+.conclbox ul{margin:6px 0;padding-left:22px}
+.acttab{font-size:15px}.acttab th,.acttab td{text-align:left;vertical-align:top;line-height:1.55}
+.acttab tr{page-break-inside:avoid}
+.catbar{display:grid;grid-template-columns:110px 1fr 92px;gap:8px;align-items:center;margin:6px 0;font-size:16px}
+.catbar .track{height:20px;background:#e0f2fe;border-radius:6px}
+.catbar .fill{height:100%;background:linear-gradient(90deg,#0284c7,#0d9488);border-radius:6px}
+.rp-sec h3{font-size:19px;color:#0f766e;margin:20px 0 8px}
+.vdoc{font-family:"DFKai-SB","BiauKai","標楷體",serif;color:#111;background:#fff;border-radius:16px;box-shadow:0 2px 14px #0369a133;padding:34px 38px;max-width:860px;margin:18px auto;line-height:1.7}
+.vdoc h1{text-align:center;font-size:27px;margin:0 0 4px;color:#075985}
+.vdoc h2{font-size:20px;color:#075985;border-bottom:2.5px solid #0d9488;padding-bottom:4px;margin:22px 0 10px}
+.vdoc p,.vdoc li{font-size:16.5px}
+.vdoc table{font-size:15.5px}
+.vdoc th,.vdoc td{border:1px solid #64748b;text-align:left;vertical-align:top}
+.vdoc th{background:#e0f2fe;text-align:center}
+.vdoc .meta td{border:0;padding:3px 6px;font-size:16.5px}
+.vdoc .replycell{height:30mm}
+.vdoc .signrow{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
+.vdoc .signrow div{flex:1;min-width:200px;font-size:17px}
 #printArea{display:none}
 @media print{
  body{background:#fff}header,nav,main,footer{display:none!important}
@@ -102,7 +121,9 @@ footer{text-align:center;color:#475569;padding:20px;font-size:13px}
  .report{box-shadow:none;border-radius:0;max-width:none;padding:0}
  .rp-cover{min-height:285mm;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .rp-sec{padding:10mm 12mm 0}
- .kpi,.cmpbar .cur,.cmpbar .prev,.dishbar .fill,.legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .vdoc{box-shadow:none;border-radius:0;max-width:none;padding:12mm;margin:0}
+ .vdoc tr{page-break-inside:avoid}
+ .kpi,.cmpbar .cur,.cmpbar .prev,.dishbar .fill,.catbar .fill,.conclbox,.legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .piegrid{grid-template-columns:1fr 1fr;gap:5mm}
  .piecard{page-break-inside:avoid}
  @page{size:A4 portrait;margin:0}
@@ -872,9 +893,24 @@ function computeStats(surveyId){
  });
  aggs.forEach(a=>{if(a.suggestion)
   suggestions.push({src:a.class_name+'（導師彙總）',text:a.suggestion})});
+ // 各群組回收狀況（歷史檔無應填人數，expected 為 null）
+ const lowMerged=mergeLowClasses(active,MANUAL_CLASSES);
+ const grpExpected=(gk)=>active.filter(p=>p.group_key===gk).length+
+  lowMerged.filter(c=>c.group_key===gk&&c.source==='manual')
+   .reduce((a,c)=>a+c.student_count,0);
+ const aggHeadsOf=(gk)=>aggs.filter(a=>a.group_key===gk)
+  .reduce((a,x)=>a+(x.student_count||0),0);
+ const groupRecovery=(survey&&survey.is_history)?[]:[
+  {label:'幼兒園',done:aggHeadsOf('kindergarten'),expected:grpExpected('kindergarten')},
+  {label:'低年級',done:aggHeadsOf('low'),expected:grpExpected('low')},
+  {label:'3–6年級',done:resps.filter(r=>{const p=personMap.get(r.person_id);
+    return p&&p.person_type==='student'}).length,expected:grpExpected('midhigh')},
+  {label:'教職員',done:staffResps.length,
+   expected:active.filter(p=>p.person_type==='staff').length}
+ ].filter(g=>g.expected>0||g.done>0);
  return{survey,counts,totals,satRate,disRate,respondents,expected,
   recovery:expected?respondents/expected:null,audience:aud,dishes,suggestions,
-  respCount:resps.length,aggCount:aggs.length};
+  groupRecovery,respCount:resps.length,aggCount:aggs.length};
 }
 function progressHTML(){
  const s=selSurvey();if(!s)return'<p>尚無調查檔。</p>';
@@ -1040,6 +1076,175 @@ function defaultCompare(surveyId){
   .sort((a,b)=>surveyOrder(b)-surveyOrder(a))[0];
  return prev?prev.id:null;
 }
+
+/* ===== 報告內文增強（數據自動產生，無數據優雅略過） ===== */
+const SUGGESTION_CATS=[
+ {name:'衛生清潔',kw:/髒|衛生|清潔|頭髮|蟲|異物|洗|消毒|油膩/},
+ {name:'溫度',kw:/冷掉|太冷|太熱|不熱|溫度|溫溫|涼掉|熱一點/},
+ {name:'水果',kw:/水果|香蕉|蘋果|橘子|西瓜|芭樂|鳳梨|葡萄|木瓜|柳丁/},
+ {name:'口味鹹淡',kw:/鹹|太淡|辣|太甜|太酸|口味|味道|調味|油太多|太油/},
+ {name:'份量',kw:/份量|太多|太少|不夠|吃不飽|量太|加量|續添|盛太多|盛太少/},
+ {name:'菜色變化',kw:/菜色|變化|重複|常常吃|新菜|多一點菜|種類|輪替|換菜單/}
+];
+function categorizeSuggestions(list){
+ const counts={};SUGGESTION_CATS.forEach(c=>counts[c.name]=0);counts['其他']=0;
+ (list||[]).forEach(x=>{
+  const hit=SUGGESTION_CATS.find(c=>c.kw.test(x.text||''));
+  counts[hit?hit.name:'其他']++;
+ });
+ return Object.entries(counts).map(([name,n])=>({name,n}))
+  .filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+}
+function qRanked(st){
+ return QUESTIONS.map((q,i)=>({q,i,sat:st.satRate[i],dis:st.disRate[i],
+  neutral:st.totals[i]?st.counts[i][2]/st.totals[i]:0,total:st.totals[i]}))
+  .filter(x=>x.i<10&&x.total>0);
+}
+function conclusionHTML(st,prev){
+ const ranked=qRanked(st);if(!ranked.length||!st.totals[10])return '';
+ const bySat=[...ranked].sort((a,b)=>b.sat-a.sat);
+ const strong=bySat[0],weak=bySat[bySat.length-1];
+ const overall=st.satRate[10];
+ const diff=prev&&prev.totals[10]?(overall-prev.satRate[10])*100:null;
+ const disTop=[...ranked].sort((a,b)=>b.dis-a.dis)[0];
+ const priority=(disTop&&disTop.dis>=0.02&&disTop.i!==weak.i)?disTop:weak;
+ return `<div class="conclbox"><ul>
+  <li><b>整體滿意合計 ${(overall*100).toFixed(1)}%</b>${diff!==null?
+   `，較上期${diff>=0?'提升':'下降'} ${Math.abs(diff).toFixed(1)} 個百分點（${(prev.satRate[10]*100).toFixed(1)}% → ${(overall*100).toFixed(1)}%）`:''}，${overall>=0.9?'午餐品質獲得師生高度肯定':overall>=0.8?'多數師生給予肯定，仍有精進空間':'需積極檢討改善'}。</li>
+  <li>表現最佳：「${esc(strong.q)}」滿意合計 ${(strong.sat*100).toFixed(1)}%，請廠商持續維持此水準。</li>
+  <li>相對較弱：「${esc(weak.q)}」滿意合計 ${(weak.sat*100).toFixed(1)}%${weak.neutral>=0.1?`，另有 ${(weak.neutral*100).toFixed(1)}% 回答「普通」，是轉為滿意的關鍵族群`:''}。</li>
+  <li><b>給廠商最優先改善一項：「${esc(priority.q)}」</b>（滿意合計 ${(priority.sat*100).toFixed(1)}%${priority.dis>0?'、不滿意 '+(priority.dis*100).toFixed(1)+'%':''}），請於下學期提出具體作法並追蹤同題數據。</li>
+ </ul></div>`;
+}
+const ACTION_BY_Q=[
+ '調查各年段實際需求量，評估主食續添機制與盛裝份量指引',
+ '檢視主菜每人分配量與班級配送量，必要時增加主菜份量或調整切分方式',
+ '檢視副菜份量與搭配，評估增加副菜量或調整配菜組合',
+ '調整青菜烹調方式與調味（如快炒保色、蒜香提味），並檢視每人份量',
+ '檢視湯品供應量與保溫，評估增加湯量或調整湯品種類',
+ '檢討調味標準（鹹淡），導入試吃確認與減鹽不減味作法',
+ '加強食材驗收與來源把關，落實先進先出與保存溫度紀錄',
+ '加強水果驗收標準，損傷或過熟水果即時汰換補送',
+ '檢討餐盒、湯桶清洗與消毒流程，定期稽核並留存紀錄',
+ '增加菜色輪替與新菜試吃，依受歡迎菜色排行調整出現頻率'
+];
+function actionTableHTML(st,prev){
+ const ranked=qRanked(st);if(!ranked.length)return '';
+ const rows=[],used=new Set();
+ const add=(finding,action,track,key)=>{
+  if(rows.length>=5||used.has(key))return;used.add(key);
+  rows.push({finding,action,track});
+ };
+ const target=x=>'下學期同題滿意合計提升至 '+Math.min(95,Math.ceil(x.sat*100)+3)+'% 以上';
+ const weak=[...ranked].sort((a,b)=>a.sat-b.sat)[0];
+ add(`「${weak.q}」滿意合計 ${(weak.sat*100).toFixed(1)}%，為 10 題中最低`,
+     ACTION_BY_Q[weak.i],target(weak),'q'+weak.i);
+ const disTop=[...ranked].sort((a,b)=>b.dis-a.dis).find(x=>x.dis>0);
+ if(disTop)add(`「${disTop.q}」不滿意合計 ${(disTop.dis*100).toFixed(1)}%，為各題最高`,
+     ACTION_BY_Q[disTop.i],
+     '下學期同題不滿意合計降至 '+Math.max(0.5,disTop.dis*50).toFixed(1)+'% 以下','q'+disTop.i);
+ if(prev&&prev.totals[10]){
+  const dropped=ranked.map(x=>({...x,d:(x.sat-prev.satRate[x.i])*100}))
+   .sort((a,b)=>a.d-b.d)[0];
+  if(dropped&&dropped.d<0)
+   add(`「${dropped.q}」較上期退步 ${Math.abs(dropped.d).toFixed(1)} 個百分點（${(prev.satRate[dropped.i]*100).toFixed(1)}% → ${(dropped.sat*100).toFixed(1)}%）`,
+       ACTION_BY_Q[dropped.i]+'，並檢討退步原因',target(dropped),'q'+dropped.i);
+ }
+ const cats=categorizeSuggestions(st.suggestions);
+ if(cats.length&&cats[0].name!=='其他'){
+  const total=st.suggestions.length;
+  add(`師生建議中「${cats[0].name}」類最多，共 ${cats[0].n} 則（占 ${(cats[0].n/total*100).toFixed(0)}%）`,
+      '請廠商就「'+cats[0].name+'」類建議逐項回覆改善作法，午餐秘書彙整後公告師生',
+      '下學期同類建議則數較本期減少','cat');
+ }
+ const neutralTop=[...ranked].sort((a,b)=>b.neutral-a.neutral)[0];
+ if(neutralTop&&neutralTop.neutral>=0.08)
+  add(`「${neutralTop.q}」回答「普通」占 ${(neutralTop.neutral*100).toFixed(1)}%，為各題最高`,
+      ACTION_BY_Q[neutralTop.i]+'，優先把「普通」族群轉為滿意',target(neutralTop),'q'+neutralTop.i);
+ // 不足 3 項時以次弱題目補齊
+ [...ranked].sort((a,b)=>a.sat-b.sat).forEach(x=>{
+  if(rows.length<3)add(`「${x.q}」滿意合計 ${(x.sat*100).toFixed(1)}%`,
+   ACTION_BY_Q[x.i],target(x),'q'+x.i);
+ });
+ if(!rows.length)return '';
+ return `<h3>改善行動建議表</h3><div class="scrollx"><table class="acttab">
+  <tr><th style="width:34%">發現（數據）</th><th style="width:38%">建議做法</th><th>追蹤方式</th></tr>
+  ${rows.map(r=>`<tr><td>${esc(r.finding)}</td><td>${esc(r.action)}</td><td>${esc(r.track)}</td></tr>`).join('')}
+ </table></div>`;
+}
+function neutralHTML(st){
+ const ranked=qRanked(st);if(!ranked.length)return '';
+ const top=[...ranked].sort((a,b)=>b.neutral-a.neutral)[0];
+ if(!top||top.neutral<=0)return '';
+ const n=st.counts[top.i][2];
+ return `<h3>「普通」族群分析</h3>
+ <p>「普通」比例最高的是「${esc(top.q)}」，共 ${n} 人、占 ${(top.neutral*100).toFixed(1)}%
+ （滿意合計 ${(top.sat*100).toFixed(1)}%、不滿意 ${(top.dis*100).toFixed(1)}%）。
+ 這群師生並非不滿意，而是感受「還可以、沒有特別好」，是所有族群中最有機會轉為滿意的一群：
+ 只要此項有感改善（見改善行動建議表），整體滿意合計可望再向上提升。
+ 反之若放著不處理，「普通」也可能在下學期轉為不滿意，值得優先關注。</p>`;
+}
+function audienceInsightHTML(st){
+ if(st.survey&&st.survey.is_history)
+  return '<h3>身分／年級差異</h3><p>本期為歷史彙總資料，無身分／年級拆分數據，故不做群組差異分析；自本系統逐人填答與導師彙總起，將可比較各群組滿意度。</p>';
+ const main=st.audience.filter(a=>!a.label.startsWith('教職員・'));
+ const cats=st.audience.filter(a=>a.label.startsWith('教職員・'));
+ const rate=a=>{const t=a.q11.reduce((x,y)=>x+y,0);
+  return{t,sat:t?(a.q11[0]+a.q11[1])/t:null}};
+ const usable=main.map(a=>({...a,...rate(a)})).filter(a=>a.t>=10&&a.sat!==null);
+ if(usable.length<2)return '';
+ const sorted=[...usable].sort((a,b)=>b.sat-a.sat);
+ const hi=sorted[0],lo=sorted[sorted.length-1];
+ let h=`<h3>身分／年級差異洞察</h3>
+ <p>整體滿意合計最高的是「${esc(hi.label)}」${(hi.sat*100).toFixed(1)}%（${hi.t} 人），
+ 最低的是「${esc(lo.label)}」${(lo.sat*100).toFixed(1)}%（${lo.t} 人），
+ 兩者差距 ${((hi.sat-lo.sat)*100).toFixed(1)} 個百分點。
+ ${hi.sat-lo.sat>=0.05?'差距較明顯，建議針對「'+esc(lo.label)+'」的用餐情境（如份量需求、口味偏好、配送與保溫）進一步了解，改善時優先考量該群組。':'各群組感受接近，顯示午餐品質在不同年齡與身分間獲得一致肯定。'}</p>`;
+ const catUsable=cats.map(a=>({...a,...rate(a)})).filter(a=>a.t>=10&&a.sat!==null);
+ if(catUsable.length>=2){
+  const cs=[...catUsable].sort((a,b)=>b.sat-a.sat);
+  h+=`<p>教職員四類中（人數 10 人以上才下結論），「${esc(cs[0].label.replace('教職員・',''))}」滿意合計 ${(cs[0].sat*100).toFixed(1)}% 最高，
+  「${esc(cs[cs.length-1].label.replace('教職員・',''))}」${(cs[cs.length-1].sat*100).toFixed(1)}% 相對較低，可作為與廠商討論份量與口味時的參考。</p>`;
+ }
+ return h;
+}
+function recoveryHTML(st){
+ if(st.survey&&st.survey.is_history)
+  return `<p>本期數據為歷史彙總資料（由現用統計表建入），回收 ${st.respondents.toLocaleString()} 份（以各題最高作答人數計），無逐筆與應填名單，故不計算回收率；各題作答人數略有差異，百分比以各題實際作答人數為分母。</p>`;
+ if(st.expected===null||!st.expected)return '';
+ let h=`<p>本期回收 ${st.respondents.toLocaleString()} 份，應填 ${st.expected.toLocaleString()} 人，回收率 ${(st.recovery*100).toFixed(1)}%。`;
+ const gr=(st.groupRecovery||[]).filter(g=>g.expected>0);
+ if(gr.length)
+  h+='各群組回收狀況：'+gr.map(g=>`${g.label} ${g.done}／${g.expected}（${(g.done/g.expected*100).toFixed(0)}%）`).join('、')+'。';
+ h+=(st.recovery>=0.9?'回收率達九成以上，結果具代表性，可反映全校師生整體感受。':
+     st.recovery>=0.7?'回收率尚可，解讀時留意未填答者可能與填答者感受不同。':
+     '回收率偏低，解讀結果時應謹慎，建議下次加強宣導與填答提醒。')+'</p>';
+ return h;
+}
+function suggestionCatHTML(st){
+ const cats=categorizeSuggestions(st.suggestions);
+ if(!cats.length)return '';
+ const total=st.suggestions.length,max=cats[0].n;
+ return `<h3>建議自動分類統計</h3>
+ <p class="small" style="font-family:inherit">依關鍵字自動分類（每則歸入最主要一類），共 ${total} 則；原文清單見下，不顯示姓名。</p>
+ ${cats.map(c=>`<div class="catbar"><span>${esc(c.name)}</span>
+  <span class="track"><span class="fill" style="display:block;width:${Math.max(4,c.n/max*100)}%"></span></span>
+  <b>${c.n} 則・${(c.n/total*100).toFixed(0)}%</b></div>`).join('')}`;
+}
+function dishInsightHTML(st,prev){
+ if(!st.dishes.length)return '';
+ const top3=st.dishes.slice(0,3);
+ let h=`<p>最受歡迎前三名為「${top3.map(d=>esc(d.name)).join('、')}」，
+ 建議未來菜單適度增加出現頻率，並維持其口味與份量水準。</p>`;
+ if(prev&&prev.dishes.length){
+  const prevNames=new Set(prev.dishes.map(d=>d.name));
+  const classic=st.dishes.filter(d=>prevNames.has(d.name)).map(d=>d.name);
+  if(classic.length)
+   h+=`<p>與上期共同上榜的「經典菜色」有：${classic.map(esc).join('、')}，
+   連續兩期受師生喜愛，建議列為菜單常備菜色、穩定供應。</p>`;
+ }
+ return h;
+}
 function buildReport(surveyId,compareId){
  const st=computeStats(surveyId),s=st.survey;
  if(!s)return '<div class="card">尚無調查檔。</div>';
@@ -1047,16 +1252,9 @@ function buildReport(surveyId,compareId){
  const overall=st.satRate[10];
  const diff=prev&&prev.totals[10]?(overall-prev.satRate[10])*100:null;
  const coverStyle=s.cover_image
-  ?` class="rp-cover hasimg" style="background-image:url('${s.cover_image}')" `:' class="rp-cover" ';
- let h=`<div class="report">
- <div${coverStyle}>${s.cover_image?'<div class="shade"></div>':''}
-  <div class="school">桃園市蘆竹區海湖國民小學</div>
-  <h1>午餐滿意度<br>調查報告</h1>
-  <div class="term">${s.school_year} 學年度${semLabel(s.semester)}</div>
-  <div class="deco">🐬 ⛵ 🍱</div>
-  <p style="font-size:17px;margin-top:22px">用心傾聽每一位師生的聲音，讓午餐一天比一天更好</p>
- </div>
- <div class="rp-sec"><h2>一、調查概況</h2>
+  ?` class="rp-cover hasimg" style="background-image:url('${s.cover_image}')\" `:' class="rp-cover" ';
+ const sections=[];
+ sections.push({title:'調查概況',html:`
   <p>本調查於 ${s.school_year} 學年度${semLabel(s.semester)}辦理，對象包含幼兒園、低年級（1–2 年級）、
   3–6 年級學生與教職員（導師、行政、幼兒園、科任）。3–6 年級與教職員逐人線上填答（每人限投一次），
   幼兒園與低年級由導師協助統計整班數據後彙總輸入，兩者合併統計。題目共 11 題，
@@ -1066,6 +1264,7 @@ function buildReport(surveyId,compareId){
    <div class="kpi blue"><div class="v">${st.respondents.toLocaleString()}</div><div class="k">回收份數${st.recovery!==null?'<br>回收率 '+(st.recovery*100).toFixed(1)+'%':''}</div></div>
    ${diff!==null?`<div class="kpi amber"><div class="v">${diff>=0?'▲':'▼'} ${Math.abs(diff).toFixed(1)}</div><div class="k">較上期增減<br>（百分點）</div></div>`:''}
   </div>
+  ${recoveryHTML(st)}
   ${st.audience.length?`<div class="scrollx"><table>
    <tr><th style="text-align:left">填答對象</th><th>人數</th><th>整體滿意合計</th><th>不滿意合計</th></tr>
    ${st.audience.map(a=>{
@@ -1073,10 +1272,11 @@ function buildReport(surveyId,compareId){
      const small=t>0&&t<10;
      return `<tr><td style="text-align:left">${esc(a.label)}${small?' <span class="small">（人數少，僅供參考）</span>':''}</td>
       <td>${a.n}</td><td>${t?pct(a.q11[0]+a.q11[1],t):'—'}</td><td>${t?pct(a.q11[3]+a.q11[4],t):'—'}</td></tr>`;
-   }).join('')}</table></div>`:''}
- </div>`;
+   }).join('')}</table></div>`:''}`});
+ const concl=conclusionHTML(st,prev);
+ if(concl)sections.push({title:'結論先行',html:concl});
  if(prev){
-  h+=`<div class="rp-sec"><h2>二、與上期比對（${esc(prev.survey.title)}）</h2>
+  sections.push({title:'與上期比對（'+prev.survey.title+'）',html:`
   <p class="small" style="font-family:inherit">深綠＝本期滿意合計，灰色＝上期滿意合計</p>
   ${QUESTIONS.map((q,i)=>{
     const d=(st.satRate[i]-prev.satRate[i])*100;
@@ -1084,9 +1284,9 @@ function buildReport(surveyId,compareId){
      <span class="track"><span class="cur" style="width:${(st.satRate[i]*100).toFixed(1)}%"></span>
      <span class="prev" style="width:${(prev.satRate[i]*100).toFixed(1)}%"></span></span>
      <span>${(st.satRate[i]*100).toFixed(1)}% <span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span></span></div>`;
-  }).join('')}</div>`;
+  }).join('')}`});
  }
- h+=`<div class="rp-sec"><h2>${prev?'三':'二'}、各題結果（圓餅圖）</h2>
+ sections.push({title:'各題結果（圓餅圖）',html:`
  <div class="piegrid">${QUESTIONS.map((q,i)=>`
   <div class="piecard"><h3>${i+1}. ${esc(q)}</h3>
    <div class="sat">滿意合計 ${(st.satRate[i]*100).toFixed(1)}%・共 ${st.totals[i]} 人</div>
@@ -1097,18 +1297,31 @@ function buildReport(surveyId,compareId){
    <table class="minitab"><tr><th></th>${LEVELS.map(l=>`<th>${l}</th>`).join('')}</tr>
    <tr><td>人數</td>${st.counts[i].map(v=>`<td>${v}</td>`).join('')}</tr>
    <tr><td>百分比</td>${st.counts[i].map(v=>`<td>${pct(v,st.totals[i])}</td>`).join('')}</tr></table>
-  </div>`).join('')}</div></div>
- <div class="rp-sec"><h2>${prev?'四':'三'}、結果分析與改善方向</h2>
-  <ol>${analysisLines(st,prev).map(l=>`<li>${l}</li>`).join('')}</ol></div>
- <div class="rp-sec"><h2>${prev?'五':'四'}、最喜歡的菜色</h2>
-  ${st.dishes.length?dishHTML(surveyId)+
-   '<p>以上菜色將在未來菜單中適度增加出現頻率。</p>':'<p>尚無資料。</p>'}</div>
- <div class="rp-sec"><h2>${prev?'六':'五'}、師生建議彙整</h2>
+  </div>`).join('')}</div>`});
+ sections.push({title:'結果分析與改善方向',html:`
+  <ol>${analysisLines(st,prev).map(l=>`<li>${l}</li>`).join('')}</ol>
+  ${neutralHTML(st)}
+  ${audienceInsightHTML(st)}
+  ${actionTableHTML(st,prev)}`});
+ sections.push({title:'最喜歡的菜色',html:
+  st.dishes.length?dishHTML(surveyId)+dishInsightHTML(st,prev):'<p>尚無資料。</p>'});
+ sections.push({title:'師生建議彙整',html:`
+  ${suggestionCatHTML(st)}
   ${st.suggestions.length?'<ol>'+st.suggestions.map(x=>
    `<li><span class="tag">${esc(x.src)}</span> ${esc(x.text)}</li>`).join('')+'</ol>'
    :'<p>尚無建議。</p>'}
-  <p style="text-align:right;margin-top:26px">午餐秘書　敬上</p>
- </div></div>`;
+  <p style="text-align:right;margin-top:26px">午餐秘書　敬上</p>`});
+ const CN=['一','二','三','四','五','六','七','八'];
+ let h=`<div class="report">
+ <div${coverStyle}>${s.cover_image?'<div class="shade"></div>':''}
+  <div class="school">桃園市蘆竹區海湖國民小學</div>
+  <h1>午餐滿意度<br>調查報告</h1>
+  <div class="term">${s.school_year} 學年度${semLabel(s.semester)}</div>
+  <div class="deco">🐬 ⛵ 🍱</div>
+  <p style="font-size:17px;margin-top:22px">用心傾聽每一位師生的聲音，讓午餐一天比一天更好</p>
+ </div>`+
+ sections.map((sec,i)=>`<div class="rp-sec"><h2>${CN[i]}、${esc(sec.title)}</h2>${sec.html}</div>`).join('')+
+ `</div>`;
  return h;
 }
 function renderReportTab(){
@@ -1128,8 +1341,174 @@ function renderReportTab(){
    <button class="btn big" onclick="exportExcel()">⬇️ 匯出 Excel（人數＋百分比）</button>
    <button class="btn grey" onclick="loadAdminData().then(renderReportTab)">🔄 重新整理資料</button>
   </div>
-  <p class="small">列印時請確認印表機選 A4；報告不含頁首頁尾小字與網址。</p></div>
+  <p class="small">列印時請確認印表機選 A4；報告不含頁首頁尾小字與網址。</p>
+  <hr style="border:0;border-top:1px solid #bae6fd;margin:16px 0">
+  <h3 style="margin:0 0 6px">🏭 廠商回復文件（校內意見彙整，請廠商逐項回復）</h3>
+  <label class="f">廠商名稱（可編輯）</label>
+  <input id="vendorName" style="width:min(360px,100%);font-size:17px"
+   value="${esc(localStorage.getItem('sat_vendor')||'國琳團膳有限公司')}"
+   onchange="localStorage.setItem('sat_vendor',this.value)">
+  <div style="margin-top:10px">
+   <button class="btn alt big" onclick="previewVendorDoc()">📄 產出廠商回復文件（預覽）</button>
+   <button class="btn big" onclick="printVendorDoc()">🖨️ 列印 A4</button>
+   <button class="btn big" onclick="downloadVendorWord()">⬇️ Word 下載（廠商打字回復）</button>
+   <button class="btn big" onclick="downloadVendorExcel()">⬇️ Excel 下載</button>
+  </div>
+  <p class="small">意見依分類彙整（不顯示姓名），附弱項數據與最喜歡菜色；廠商逐項填回復說明、改善措施與預計完成日期，學校再勾選確認結果。</p>
+  </div>
+  <div id="vendorPreview"></div>
   <div id="reportPreview">${buildReport(SEL,CMP)}</div>`;
+}
+
+/* ===== 廠商回復文件（校內意見彙整，請廠商逐項回復） ===== */
+function groupSuggestions(list){
+ const groups={};
+ (list||[]).forEach(x=>{
+  const hit=SUGGESTION_CATS.find(c=>c.kw.test(x.text||''));
+  const name=hit?hit.name:'其他';
+  (groups[name]=groups[name]||[]).push(x);
+ });
+ return Object.entries(groups).map(([name,items])=>({name,items}))
+  .sort((a,b)=>b.items.length-a.items.length);
+}
+function vendorItems(st,prev){
+ const items=[];
+ const ranked=qRanked(st);
+ const weak=ranked.length?[...ranked].sort((a,b)=>a.sat-b.sat)[0]:null;
+ const catQ={'口味鹹淡':5,'衛生清潔':8,'水果':7,'菜色變化':9};
+ const qData=i=>i===null||i===undefined||!st.totals[i]?'—':
+  `「${QUESTIONS[i]}」滿意合計 ${(st.satRate[i]*100).toFixed(1)}%、普通 ${(st.counts[i][2]/st.totals[i]*100).toFixed(1)}%、不滿意 ${(st.disRate[i]*100).toFixed(1)}%（${st.totals[i]} 人）`;
+ const groups=groupSuggestions(st.suggestions);
+ groups.forEach(g=>{
+  let qi=catQ[g.name];
+  if(g.name==='份量'&&ranked.length)
+   qi=[...ranked].filter(x=>x.i<5).sort((a,b)=>a.sat-b.sat)[0].i;
+  const reps=g.items.slice(0,3).map(x=>'「'+x.text+'」').join('；');
+  items.push({cat:g.name,
+   opinion:`共 ${g.items.length} 則建議。代表性意見：${reps}`+
+    (g.items.length>3?`（另有 ${g.items.length-3} 則同類意見，詳見調查報告建議彙整）`:''),
+   data:qi!==undefined?qData(qi):qData(10)});
+ });
+ if(!groups.length&&weak){
+  // 無文字建議時，以滿意度弱項自動產生待回復事項
+  [...ranked].sort((a,b)=>a.sat-b.sat).slice(0,3).forEach(x=>{
+   items.push({cat:'滿意度弱項',
+    opinion:`「${x.q}」滿意合計 ${(x.sat*100).toFixed(1)}%，為相對較弱項目，請廠商說明改善作法。`,
+    data:qData(x.i)});
+  });
+ }else if(weak&&weak.sat<0.9){
+  items.push({cat:'滿意度弱項',
+   opinion:`「${weak.q}」滿意合計 ${(weak.sat*100).toFixed(1)}%，為 10 題中最低，請廠商一併說明改善作法。`,
+   data:qData(weak.i)});
+ }
+ if(st.dishes.length){
+  const top3=st.dishes.slice(0,3);
+  let classic='';
+  if(prev&&prev.dishes.length){
+   const prevNames=new Set(prev.dishes.map(d=>d.name));
+   const common=st.dishes.filter(d=>prevNames.has(d.name)).map(d=>d.name);
+   if(common.length)classic=`與上期共同上榜的經典菜色：${common.join('、')}，建議列為常備菜色穩定供應。`;
+  }
+  items.push({cat:'菜色肯定與期待',
+   opinion:`最受歡迎菜色前三名為「${top3.map(d=>d.name).join('、')}」，師生期待未來菜單適度增加出現頻率，並維持口味與份量水準。${classic}`,
+   data:top3.map(d=>d.name+' '+d.n+' 票').join('、')});
+ }
+ return items;
+}
+function rocToday(){
+ const d=new Date();
+ return '中華民國 '+(d.getFullYear()-1911)+' 年 '+(d.getMonth()+1)+' 月 '+d.getDate()+' 日';
+}
+function vendorNameVal(){
+ const el=document.getElementById('vendorName');
+ return (el&&el.value.trim())||localStorage.getItem('sat_vendor')||'國琳團膳有限公司';
+}
+function buildVendorDoc(surveyId,compareId,vendor){
+ const st=computeStats(surveyId),s=st.survey;
+ if(!s)return '<div class="card">尚無調查檔。</div>';
+ const prev=compareId?computeStats(compareId):null;
+ const items=vendorItems(st,prev);
+ const overall=st.satRate[10];
+ const diff=prev&&prev.totals[10]?(overall-prev.satRate[10])*100:null;
+ return `<div class="vdoc">
+  <h1>午餐滿意度調查<br>校內意見彙整暨廠商回復表</h1>
+  <table class="meta">
+   <tr><td style="width:110px">學年度學期</td><td>${s.school_year} 學年度${semLabel(s.semester)}</td>
+       <td style="width:80px">日期</td><td>${rocToday()}</td></tr>
+   <tr><td>學校</td><td>桃園市蘆竹區海湖國民小學</td>
+       <td>廠商</td><td>${esc(vendor)}</td></tr>
+  </table>
+  <h2>一、調查概況</h2>
+  <p>本校 ${s.school_year} 學年度${semLabel(s.semester)}午餐滿意度調查，回收 ${st.respondents.toLocaleString()} 份，
+  整體滿意合計（非常滿意＋滿意）${(overall*100).toFixed(1)}%${diff!==null?`，較上期${diff>=0?'提升':'下降'} ${Math.abs(diff).toFixed(1)} 個百分點`:''}。
+  茲將校內師生意見彙整如下（意見不顯示姓名），請貴公司逐項回復說明、改善措施與預計完成日期，
+  學校確認後作為後續供餐品質追蹤依據。</p>
+  <h2>二、意見彙整暨廠商回復</h2>
+  <table>
+   <tr><th style="width:44px">編號</th><th style="width:92px">類別</th>
+       <th>校內意見彙整</th><th style="width:30%">相關數據</th></tr>
+   ${items.map((it,i)=>`
+   <tr><td style="text-align:center">${i+1}</td><td>${esc(it.cat)}</td>
+       <td>${esc(it.opinion)}</td><td>${esc(it.data)}</td></tr>
+   <tr><td></td><td colspan="3" class="replycell">
+     廠商回復說明：<br><br>改善措施：<br><br>預計完成日期：　　年　　月　　日</td></tr>`).join('')}
+  </table>
+  <h2>三、學校確認</h2>
+  <p>確認結果：□ 同意廠商回復與改善措施　□ 需再改善（說明：＿＿＿＿＿＿＿＿＿＿）　□ 其他：＿＿＿＿＿＿＿＿＿＿</p>
+  <div class="signrow">
+   <div>廠商代表簽名：＿＿＿＿＿＿＿＿</div>
+   <div>午餐秘書：＿＿＿＿＿＿＿＿</div>
+   <div>校長：＿＿＿＿＿＿＿＿</div>
+  </div>
+  <p style="text-align:right;margin-top:20px">桃園市蘆竹區海湖國民小學　敬啟</p>
+ </div>`;
+}
+function previewVendorDoc(){
+ const box=document.getElementById('vendorPreview');
+ if(box){box.innerHTML=buildVendorDoc(SEL,CMP,vendorNameVal());
+  box.scrollIntoView({behavior:'smooth'});}
+}
+function printVendorDoc(){
+ $('printArea').innerHTML=buildVendorDoc(SEL,CMP,vendorNameVal());
+ window.print();
+}
+function downloadVendorWord(){
+ const st=computeStats(SEL),s=st.survey;if(!s)return;
+ const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" '+
+  'xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">'+
+  '<style>@page{size:A4 portrait;margin:18mm}body{font-family:"DFKai-SB","標楷體",serif}'+
+  'table{border-collapse:collapse;width:100%}th,td{border:1px solid #666;padding:6px;vertical-align:top}'+
+  '.vdoc{box-shadow:none;max-width:none;padding:0;margin:0}.replycell{height:90pt}</style></head><body>'+
+  buildVendorDoc(SEL,CMP,vendorNameVal())+'</body></html>';
+ const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download=s.title+'-廠商回復表.doc';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function downloadVendorExcel(){
+ const st=computeStats(SEL),s=st.survey;if(!s)return;
+ const prev=CMP?computeStats(CMP):null;
+ const items=vendorItems(st,prev);
+ const wb=XLSX.utils.book_new();
+ const rows=[['桃園市蘆竹區海湖國民小學 '+s.school_year+' 學年度'+semLabel(s.semester)+'午餐滿意度調查 校內意見彙整暨廠商回復表'],
+  ['廠商',vendorNameVal(),'日期',rocToday()],
+  ['調查概況','回收 '+st.respondents+' 份，整體滿意合計 '+(st.satRate[10]*100).toFixed(1)+'%'],
+  [],
+  ['編號','類別','校內意見彙整','相關數據','廠商回復說明','改善措施','預計完成日期','學校確認結果'],
+  ...items.map((it,i)=>[i+1,it.cat,it.opinion,it.data,'','','',''])];
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!cols']=[{wch:8},{wch:16},{wch:70},{wch:44},{wch:36},{wch:36},{wch:16},{wch:18}];
+ ws['!rows']=rows.map((r,i)=>i>=5?{hpt:72}:{});
+ XLSX.utils.book_append_sheet(wb,ws,'意見彙整與回復');
+ const ws2=XLSX.utils.aoa_to_sheet([
+  ['填寫說明'],
+  ['1. 請廠商逐項填寫「廠商回復說明」「改善措施」「預計完成日期」。'],
+  ['2. 學校確認結果請勾選：同意／需再改善／其他，並由午餐秘書與校長簽名（列印版簽名欄）。'],
+  ['3. 校內意見不顯示姓名，數據來自本學期午餐滿意度調查。']]);
+ ws2['!cols']=[{wch:90}];
+ XLSX.utils.book_append_sheet(wb,ws2,'填寫說明');
+ XLSX.writeFile(wb,s.title+'-廠商回復表.xlsx');
 }
 function printReport(){
  $('printArea').innerHTML=buildReport(SEL,CMP);
