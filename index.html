@@ -114,6 +114,44 @@ footer{text-align:center;color:#475569;padding:20px;font-size:13px}
 .vdoc .replycell{height:30mm}
 .vdoc .signrow{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
 .vdoc .signrow div{flex:1;min-width:200px;font-size:17px}
+/* ===== A3 公布欄張貼版（直式一張、數字呈現、遠看清楚） ===== */
+.a3wrap{container-type:inline-size;margin:18px auto;max-width:860px}
+.a3poster{width:100%;aspect-ratio:297/420;overflow:hidden;border-radius:18px;color:#0f2a3d;
+ font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-weight:700;
+ background:linear-gradient(180deg,#e0f2fe 0%,#f0fdfa 60%,#ecfeff 100%);
+ box-shadow:0 2px 14px #0369a133;display:flex;flex-direction:column;
+ border:1.2cqw solid #0369a1}
+.a3poster *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+.a3-head{background:linear-gradient(120deg,#075985,#0369a1 45%,#0d9488);color:#fff;
+ text-align:center;padding:3.2cqw 4cqw 2.6cqw;position:relative}
+.a3-head .school{font-size:3.4cqw;letter-spacing:1cqw}
+.a3-head h1{font-size:6.4cqw;margin:.8cqw 0;line-height:1.25;text-shadow:0 2px 8px #0006}
+.a3-head .deco{position:absolute;right:3cqw;bottom:.6cqw;font-size:5.5cqw}
+.a3-head .deco2{position:absolute;left:3cqw;bottom:.6cqw;font-size:5.5cqw}
+.a3-kpis{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:2.4cqw;padding:3cqw 4cqw 0}
+.a3-kpi{border-radius:2.6cqw;padding:2.2cqw 1cqw;text-align:center;color:#fff}
+.a3-kpi.teal{background:linear-gradient(140deg,#0d9488,#14b8a6)}
+.a3-kpi.blue{background:linear-gradient(140deg,#0369a1,#0284c7)}
+.a3-kpi.amber{background:linear-gradient(140deg,#d97706,#f59e0b)}
+.a3-kpi .k{font-size:2.9cqw;line-height:1.4}
+.a3-kpi .v{font-size:9.5cqw;font-weight:900;line-height:1.12}
+.a3-kpi .v.small{font-size:7.2cqw}
+.a3-sec{padding:2.8cqw 4cqw 0}
+.a3-sec h2{font-size:4cqw;color:#075985;margin:0 0 1.6cqw;border-bottom:.7cqw solid #0d9488;padding-bottom:.8cqw}
+.a3-table{width:100%;border-collapse:collapse;background:#ffffffd9}
+.a3-table th,.a3-table td{border:.35cqw solid #bae6fd;padding:1.15cqw .6cqw;text-align:center}
+.a3-table th{background:#0369a1;color:#fff;font-size:3cqw}
+.a3-table td{font-size:3.3cqw}
+.a3-table td.q{text-align:left;font-size:3.5cqw;padding-left:2cqw}
+.a3-table td.sat{font-size:4.6cqw;font-weight:900;color:#0f766e;background:#f0fdfa}
+.a3-table tr.top td{background:#fffbeb}
+.a3-table tr.top td.sat{background:#fef3c7;color:#b45309}
+.a3-dishes{font-size:3.9cqw;line-height:1.75}
+.a3-improve{margin:0;padding-left:4.5cqw;font-size:3.7cqw;line-height:1.7}
+.a3-thanks{margin:3cqw 4cqw 0;background:linear-gradient(140deg,#ecfeff,#fef9c3);
+ border:.5cqw solid #5eead4;border-radius:2.6cqw;text-align:center;padding:2.6cqw}
+.a3-thanks .big{font-size:4.6cqw;color:#075985;line-height:1.5}
+.a3-foot{margin-top:auto;text-align:center;font-size:2.7cqw;color:#0369a1;padding:2cqw 3cqw 2.6cqw}
 #printArea{display:none}
 @media print{
  body{background:#fff}header,nav,main,footer{display:none!important}
@@ -126,6 +164,10 @@ footer{text-align:center;color:#475569;padding:20px;font-size:13px}
  .kpi,.cmpbar .cur,.cmpbar .prev,.dishbar .fill,.catbar .fill,.conclbox,.legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .piegrid{grid-template-columns:1fr 1fr;gap:5mm}
  .piecard{page-break-inside:avoid}
+ /* A3 張貼版列印：@page 由 printPoster() 動態注入 A3 portrait，印後移除還原 A4 */
+ .a3wrap{max-width:none;margin:0}
+ .a3poster{width:297mm;height:420mm;aspect-ratio:auto;border-radius:0;box-shadow:none;
+  page-break-inside:avoid;page-break-after:avoid}
  @page{size:A4 portrait;margin:0}
 }
 </style></head><body>
@@ -1339,6 +1381,8 @@ function renderReportTab(){
   <div style="margin-top:12px">
    <button class="btn alt big" onclick="printReport()">🖨️ 列印／存 PDF（A4）</button>
    <button class="btn big" onclick="exportExcel()">⬇️ 匯出 Excel（人數＋百分比）</button>
+   <button class="btn amber big" onclick="previewPoster()">📌 A3 公布欄張貼版（預覽）</button>
+   <button class="btn amber big" onclick="printPoster()">🖨️ A3 公布欄張貼版（列印）</button>
    <button class="btn grey" onclick="loadAdminData().then(renderReportTab)">🔄 重新整理資料</button>
   </div>
   <p class="small">列印時請確認印表機選 A4；報告不含頁首頁尾小字與網址。</p>
@@ -1356,6 +1400,7 @@ function renderReportTab(){
   </div>
   <p class="small">意見依分類彙整（不顯示姓名），附弱項數據與最喜歡菜色；廠商逐項填回復說明、改善措施與預計完成日期，學校再勾選確認結果。</p>
   </div>
+  <div id="posterPreview"></div>
   <div id="vendorPreview"></div>
   <div id="reportPreview">${buildReport(SEL,CMP)}</div>`;
 }
@@ -1469,6 +1514,7 @@ function previewVendorDoc(){
   box.scrollIntoView({behavior:'smooth'});}
 }
 function printVendorDoc(){
+ clearDynPage();
  $('printArea').innerHTML=buildVendorDoc(SEL,CMP,vendorNameVal());
  window.print();
 }
@@ -1510,7 +1556,88 @@ function downloadVendorExcel(){
  XLSX.utils.book_append_sheet(wb,ws2,'填寫說明');
  XLSX.writeFile(wb,s.title+'-廠商回復表.xlsx');
 }
+/* ===== A3 公布欄張貼版（給全校師生觀看，遠看清楚） ===== */
+const POSTER_SHORT=['主食份量','主菜份量','副菜份量','青菜份量','湯品份量',
+ '烹調口味','食材新鮮度','水果品質','餐具清潔','菜色豐富','整體滿意度'];
+const POSTER_IMPROVE=[
+ '讓主食份量更剛好，大家都吃得飽',
+ '讓主菜份量更充足、分配更平均',
+ '讓副菜份量與搭配再升級',
+ '讓青菜更好吃、份量更剛好',
+ '讓湯品份量與溫度更穩定',
+ '把口味鹹淡調得更合大家胃口',
+ '食材新鮮把關再加強，吃得更安心',
+ '水果品質嚴格把關，每一顆都新鮮',
+ '餐具清潔消毒再落實，用得更放心',
+ '菜色變化更多元，常常有新驚喜',
+ '整體品質持續精進，一天比一天更好'];
+function buildPoster(surveyId,compareId){
+ const st=computeStats(surveyId),s=st.survey;
+ if(!s)return '<div class="card">尚無調查檔。</div>';
+ const prev=compareId?computeStats(compareId):null;
+ const overall=st.satRate[10];
+ const diff=prev&&prev.totals[10]?(overall-prev.satRate[10])*100:null;
+ const ranked=qRanked(st);
+ const topIdx=ranked.length?[...ranked].sort((a,b)=>b.sat-a.sat)[0].i:-1;
+ const weak=[...ranked].sort((a,b)=>a.sat-b.sat).slice(0,3);
+ const showVotes=st.dishes.some(d=>d.n>1);
+ return `<div class="a3wrap"><div class="a3poster">
+  <div class="a3-head"><div class="deco2">🐬</div><div class="deco">⛵</div>
+   <div class="school">桃園市蘆竹區海湖國民小學</div>
+   <h1>${s.school_year} 學年度${semLabel(s.semester)}<br>午餐滿意度調查結果</h1>
+  </div>
+  <div class="a3-kpis">
+   <div class="a3-kpi teal"><div class="k">🍱 整體滿意度<br>非常滿意＋滿意</div>
+    <div class="v">${(overall*100).toFixed(1)}%</div></div>
+   <div class="a3-kpi blue"><div class="k">👥 參與師生</div>
+    <div class="v small">${st.respondents.toLocaleString()} 人</div>
+    <div class="k">${st.recovery!==null?'回收率 '+(st.recovery*100).toFixed(1)+'%':'全校師生共同參與'}</div></div>
+   <div class="a3-kpi amber"><div class="k">${diff!==null?'📈 較'+esc(prev.survey.school_year+'學年度'+semLabel(prev.survey.semester)):'📈 調查題目'}</div>
+    <div class="v small">${diff!==null?(diff>=0?'▲ +':'▼ ')+diff.toFixed(1):'11 題'}</div>
+    <div class="k">${diff!==null?'個百分點':'五級滿意度量表'}</div></div>
+  </div>
+  <div class="a3-sec"><h2>📊 各項目滿意度（%）</h2>
+   <table class="a3-table">
+    <tr><th style="text-align:left;padding-left:2cqw">項目</th><th>非常滿意</th><th>滿意</th><th>普通</th><th>不滿意</th><th>非常不滿意</th><th>滿意合計</th></tr>
+    ${QUESTIONS.map((q,i)=>`<tr${i===topIdx?' class="top"':''}>
+     <td class="q">${POSTER_SHORT[i]}${i===topIdx?' ⭐':''}</td>
+     ${st.counts[i].map(v=>`<td>${st.totals[i]?(v/st.totals[i]*100).toFixed(1):'—'}</td>`).join('')}
+     <td class="sat">${(st.satRate[i]*100).toFixed(1)}%</td></tr>`).join('')}
+   </table>
+  </div>
+  <div class="a3-sec"><h2>🏆 最受歡迎的菜色</h2>
+   <div class="a3-dishes">${st.dishes.length
+    ?st.dishes.slice(0,8).map((d,i)=>(i+1)+'. '+esc(d.name)+(showVotes?'（'+d.n+' 票）':'')).join('　')
+    :'謝謝大家的喜愛與回饋！'}</div>
+  </div>
+  <div class="a3-sec"><h2>🌱 我們會努力改進</h2>
+   <ul class="a3-improve">${weak.map(x=>`<li>${POSTER_IMPROVE[x.i]}</li>`).join('')}</ul>
+  </div>
+  <div class="a3-thanks"><div class="big">謝謝每一位師生的真實回饋！💙<br>讓海湖的午餐一天比一天更好吃！</div></div>
+  <div class="a3-foot">🐬 海湖國小午餐秘書 敬上　・　調查對象：幼兒園、低年級、3–6 年級學生與教職員</div>
+ </div></div>`;
+}
+function previewPoster(){
+ const box=document.getElementById('posterPreview');
+ if(box){box.innerHTML=buildPoster(SEL,CMP);
+  box.scrollIntoView({behavior:'smooth'});}
+}
+function clearDynPage(){
+ const el=document.getElementById('dynPageStyle');if(el)el.remove();
+}
+function printPoster(){
+ $('printArea').innerHTML=buildPoster(SEL,CMP);
+ clearDynPage();
+ const st=document.createElement('style');st.id='dynPageStyle';
+ st.textContent='@page{size:A3 portrait;margin:0}';
+ document.head.appendChild(st);
+ const done=()=>{clearDynPage();window.removeEventListener('afterprint',done)};
+ window.addEventListener('afterprint',done);
+ window.print();
+ setTimeout(done,3000);
+}
 function printReport(){
+ clearDynPage();
  $('printArea').innerHTML=buildReport(SEL,CMP);
  window.print();
 }
